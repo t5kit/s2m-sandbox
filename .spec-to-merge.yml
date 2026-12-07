@@ -1,0 +1,21 @@
+# spec-to-merge configuration for a test of the fictional sample project.
+# Set paused to false once the Apps, secrets and variables are in place.
+paused: true
+# Only the keys used so far are shown; see docs/design.md §10.
+inbox:
+  type: directory
+  path: inbox/
+spec_dir: spec/
+
+limits:
+  max_review_rounds: 3
+
+# The only commands the implementer may run, exactly as listed (arguments
+# may be appended). scripts/run-checks.sh runs setup, then check, as the
+# required check that the reviewer is told about.
+commands:
+  setup:
+    - python3 -m venv .venv
+    - .venv/bin/python -m pip install -q -r requirements.txt
+  check:
+    - .venv/bin/python -m pytest -q

@@ -1,0 +1,11 @@
+# Requests from later agents to reshape requirements. Later agents add
+# entries; spec-normalizer sets status and response.
+feedback: []
+#  - id: FB-001
+#    from: issue-planner
+#    requirement: REQ-001
+#    kind: partial-blocker      # partial-blocker | split
+#    detail: >
+#      <what is wrong with the requirement's shape>
+#    status: open               # open | applied | declined
+#    response: ""

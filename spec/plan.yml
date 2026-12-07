@@ -1,0 +1,18 @@
+# Maintained by issue-planner. The workflow fills in `issue`.
+units: []
+#  - key: U-001
+#    title: <delivered behavior>
+#    status: planned            # planned | cancelled
+#    requirements: [REQ-001]
+#    parent: null
+#    depends_on: []
+#    blocked_by: []
+#    summary: >
+#      <what this unit delivers>
+#    acceptance_criteria:
+#      - <criterion> (REQ-001)
+#    notes: ""
+#    issue: null
+unplanned: []
+#  - requirement: REQ-000
+#    reason: <why no unit is needed>

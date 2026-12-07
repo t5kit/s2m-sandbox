@@ -1,0 +1,5 @@
+# Maps each inbox file to its content hash and the requirements derived from it.
+sources: []
+#  - path: inbox/example.docx
+#    sha256: <hash>
+#    requirements: [REQ-001]
