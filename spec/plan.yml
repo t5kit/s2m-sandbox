@@ -227,11 +227,12 @@ units:
       - A logged-in volunteer can mark a reserved tool as picked up by the member who reserved it; this starts a loan. (REQ-018)
       - A reservation picked up within 2 days becomes a loan. (REQ-008)
       - A tool picked up on a given day has a due date 14 days later. (REQ-010, ASM-004)
-      - A logged-in volunteer can mark a borrowed tool as returned; the loan ends and the tool becomes available. (REQ-018)
+      - A logged-in volunteer can mark a borrowed tool as returned; the loan ends and the tool becomes available, or goes to the waiting list once U-016 is in place. (REQ-018)
       - Members and visitors who are not volunteers cannot mark tools as picked up or returned. (REQ-018)
     notes: >
-      ASM-004 (Q-006, open assumption): loans are 14 days from pickup. U-016
-      later sends returned tools to the waiting list instead of available,
+      ASM-004 (Q-006, open assumption): loans are 14 days from pickup. In this
+      unit a returned tool becomes available; the waiting-list branch is
+      built by U-016 (REQ-026), which hooks into this return action,
       and U-014 adds the damaged option. The proof-of-address check (REQ-004)
       is U-023, held by Q-002.
     issue: 31
@@ -307,15 +308,14 @@ units:
       - A logged-in member can join the waiting list of a tool that is not available. (REQ-017)
       - A member cannot join the waiting list of a tool that is available, or join the same list twice. (REQ-017)
     notes: >
-      Joining a list does not count toward the 3-tool limit (ASM-007, Q-014).
-      See FB-001: REQ-017's second and third criteria are merged on one line
-      in the requirement.
+      Joining a list does not count toward the 3-tool limit (ASM-007 on
+      REQ-026, Q-014). Handing the tool to the list is U-016 (REQ-026).
     issue: 35
 
   - key: U-016
     title: A tool that becomes available is reserved for the first member on its waiting list
     status: planned
-    requirements: [REQ-017]
+    requirements: [REQ-026]
     parent: null
     depends_on: [U-008, U-009, U-011, U-015]
     blocked_by: []
@@ -324,9 +324,9 @@ units:
       it for the next eligible member on its waiting list and produces a
       notification email; otherwise the tool becomes available.
     acceptance_criteria:
-      - When the tool becomes available again, it is reserved for the first member on the list, that member is removed from the list, and a notification email is produced for them. (REQ-017)
-      - If that reservation is not picked up within 2 days, the tool is reserved for the next member on the list, who gets the email; if the list is empty, the tool becomes available. (REQ-017, ASM-007)
-      - A member who already has 3 tools reserved or borrowed is skipped and stays on the list. (REQ-017, ASM-007)
+      - When the tool becomes available again, it is reserved for the first member on the list, that member is removed from the list, and a notification email is produced for them. (REQ-026)
+      - If that reservation is not picked up within 2 days, the tool is reserved for the next member on the list, who gets the email; if the list is empty, the tool becomes available. (REQ-026, ASM-007)
+      - A member who already has 3 tools reserved or borrowed is skipped and stays on the list. (REQ-026, ASM-007)
     notes: >
       ASM-007 (Q-014, open assumption) sets the 2-day hold and the skip rule.
       "Produced" means the email is recorded (for example in an outbox table)
