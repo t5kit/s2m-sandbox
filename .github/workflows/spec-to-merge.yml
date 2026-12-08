@@ -8,8 +8,8 @@
 # Required repository variables:
 #   S2M_BOT_APP_SLUG, S2M_REVIEWER_APP_SLUG        (the Apps' URL names)
 #
-# If you change labels.prefix in .spec-to-merge.yml, change "s2m:ready" and
-# "s2m:in-review" below too. Pin `uses:` and tools-ref to a release tag for stability.
+# If you change labels.prefix in .spec-to-merge.yml, change "s2m:ready",
+# "s2m:in-review" and "s2m:question" below too. Pin `uses:` and tools-ref to a release tag for stability.
 name: spec-to-merge
 
 on:
@@ -24,6 +24,8 @@ on:
     types: [opened, synchronize, reopened, closed]
   pull_request_review:
     types: [submitted]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
@@ -46,6 +48,15 @@ jobs:
       contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) ||
       (github.event_name == 'issues' && github.event.label.name == 's2m:in-review')
     uses: t5kit/spec-to-merge/.github/workflows/s2m-resolve.yml@main
+    secrets: inherit
+
+  answer:
+    if: >-
+      contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+       contains(github.event.issue.labels.*.name, 's2m:question') &&
+       github.event.comment.user.type != 'Bot')
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-answer.yml@main
     secrets: inherit
 
   implement:
