@@ -7,6 +7,15 @@
       {% for loan in loans %}
         <li data-tool-id="{{ loan.tool_id }}">
           {{ loan.tool_name }}, due back on <time datetime="{{ loan.due_date }}">{{ loan.due_date }}</time>
+          {% if loan.extended %}
+            <p class="extension-status">Already extended once; it cannot be extended again.</p>
+          {% elif loan.others_waiting %}
+            <p class="extension-status">Cannot be extended: someone else is on the waiting list for this tool.</p>
+          {% else %}
+            <form class="extend-form" method="post" action="{{ url_for('loans.extend', loan_id=loan.id) }}">
+              <button type="submit">Extend by 14 days</button>
+            </form>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>

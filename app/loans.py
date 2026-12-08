@@ -8,12 +8,13 @@ the loan and makes the tool available; U-016 (REQ-026) hooks into
 `return_tool` to hand it to the waiting list instead.
 
 Members see their current loans and due dates on the "My loans" page
-(REQ-010).
+(REQ-010), and can extend a loan once by EXTENSION_LENGTH while nobody else
+is on the tool's waiting list (REQ-011, ASM-005).
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
-from flask import Blueprint, g, render_template, request
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .db import get_db
 from .reservations import RESERVATION_HOLD
@@ -23,6 +24,31 @@ bp = Blueprint("loans", __name__)
 
 # How long a loan lasts, counted from the pickup day (ASM-004, Q-006).
 LOAN_LENGTH = timedelta(days=14)
+
+# How much later the due date moves when a loan is extended (REQ-011).
+EXTENSION_LENGTH = timedelta(days=14)
+
+# Results of extend_loan().
+EXTENDED = "extended"
+ALREADY_EXTENDED = "already_extended"
+SOMEONE_WAITING = "someone_waiting"
+NOT_FOUND = "not_found"
+
+EXTENDED_MESSAGE = "You extended your loan of {name}. It is now due back on {due_date}."
+ALREADY_EXTENDED_MESSAGE = (
+    "Your loan of {name} cannot be extended again: a loan can be extended only once."
+)
+SOMEONE_WAITING_MESSAGE = (
+    "Your loan of {name} cannot be extended because another member is on the"
+    " waiting list for it."
+)
+
+# SQL condition: someone other than the borrower of loan `l` is on the
+# waiting list for its tool (ASM-005, Q-007).
+_OTHERS_WAITING = (
+    "EXISTS (SELECT 1 FROM waiting_list w"
+    " WHERE w.tool_id = l.tool_id AND w.member_id != l.member_id)"
+)
 
 
 def _utc_iso(moment):
@@ -137,11 +163,67 @@ def borrowed_tools():
     ).fetchall()
 
 
+def _extension_refusal(conn, loan_id, member_id):
+    """Return why the member's loan cannot be extended right now (NOT_FOUND,
+    ALREADY_EXTENDED or SOMEONE_WAITING), or None if it can."""
+    loan = conn.execute(
+        "SELECT EXISTS (SELECT 1 FROM loan_extensions e WHERE e.loan_id = l.id) AS extended,"
+        f" {_OTHERS_WAITING} AS others_waiting FROM loans l"
+        " WHERE l.id = ? AND l.member_id = ? AND l.returned_at IS NULL",
+        (loan_id, member_id),
+    ).fetchone()
+    if loan is None:
+        return NOT_FOUND
+    if loan["extended"]:
+        return ALREADY_EXTENDED
+    if loan["others_waiting"]:
+        return SOMEONE_WAITING
+    return None
+
+
+def extend_loan(loan_id, member_id, now=None):
+    """Extend the member's current loan: its due date moves EXTENSION_LENGTH
+    later (REQ-011).
+
+    Returns EXTENDED, ALREADY_EXTENDED (a loan is extended at most once),
+    SOMEONE_WAITING (another member is on the tool's waiting list, ASM-005),
+    or NOT_FOUND (the member has no current loan with this id). The checks
+    and the recording of the extension happen in one INSERT, so a loan
+    cannot be extended twice.
+    """
+    now = now or datetime.now().astimezone()
+    conn = get_db()
+    refusal = _extension_refusal(conn, loan_id, member_id)
+    if refusal is not None:
+        return refusal
+    added = conn.execute(
+        "INSERT OR IGNORE INTO loan_extensions (loan_id, extended_at)"
+        " SELECT l.id, ? FROM loans l"
+        " WHERE l.id = ? AND l.member_id = ? AND l.returned_at IS NULL"
+        f" AND NOT {_OTHERS_WAITING}",
+        (_utc_iso(now), loan_id, member_id),
+    ).rowcount
+    if not added:
+        # Something changed since the check above.
+        conn.rollback()
+        return _extension_refusal(conn, loan_id, member_id) or NOT_FOUND
+    due_date = conn.execute("SELECT due_date FROM loans WHERE id = ?", (loan_id,)).fetchone()[0]
+    new_due_date = date.fromisoformat(due_date) + EXTENSION_LENGTH
+    conn.execute(
+        "UPDATE loans SET due_date = ? WHERE id = ?", (new_due_date.isoformat(), loan_id)
+    )
+    conn.commit()
+    return EXTENDED
+
+
 def member_loans(member_id):
     """Return the member's current loans (not yet returned) with the tool
-    name and the due date, soonest due first."""
+    name, the due date, whether the loan was already extended, and whether
+    another member is on the tool's waiting list, soonest due first."""
     return get_db().execute(
-        "SELECT l.id, l.tool_id, t.name AS tool_name, l.due_date FROM loans l"
+        "SELECT l.id, l.tool_id, t.name AS tool_name, l.due_date,"
+        " EXISTS (SELECT 1 FROM loan_extensions e WHERE e.loan_id = l.id) AS extended,"
+        f" {_OTHERS_WAITING} AS others_waiting FROM loans l"
         " JOIN tools t ON t.id = l.tool_id"
         " WHERE l.member_id = ? AND l.returned_at IS NULL"
         " ORDER BY l.due_date, t.name COLLATE NOCASE, l.id",
@@ -162,3 +244,25 @@ def my_loans():
             "login.html", error=None, email="", next_url=request.path
         )
     return render_template("my_loans.html", loans=member_loans(g.member["id"]))
+
+
+@bp.post("/my-loans/<int:loan_id>/extend")
+def extend(loan_id):
+    """Extend one of the logged-in member's loans (REQ-011)."""
+    if g.member is None:
+        return redirect(url_for("auth.login", next=url_for("loans.my_loans")))
+    result = extend_loan(loan_id, g.member["id"])
+    if result == NOT_FOUND:
+        abort(404)
+    loan = get_db().execute(
+        "SELECT t.name, l.due_date FROM loans l JOIN tools t ON t.id = l.tool_id"
+        " WHERE l.id = ?",
+        (loan_id,),
+    ).fetchone()
+    message = {
+        EXTENDED: EXTENDED_MESSAGE,
+        ALREADY_EXTENDED: ALREADY_EXTENDED_MESSAGE,
+        SOMEONE_WAITING: SOMEONE_WAITING_MESSAGE,
+    }[result]
+    flash(message.format(name=loan["name"], due_date=loan["due_date"]))
+    return redirect(url_for("loans.my_loans"))
