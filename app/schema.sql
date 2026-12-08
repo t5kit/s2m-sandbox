@@ -59,3 +59,18 @@ CREATE TABLE IF NOT EXISTS waiting_list (
     joined_at TEXT NOT NULL,
     UNIQUE (tool_id, member_id)
 );
+
+-- Loans (REQ-018, REQ-010). A loan starts when a volunteer marks a reserved
+-- tool as picked up, for the member who reserved it. `picked_up_at` and
+-- `returned_at` are ISO 8601 UTC timestamps; `due_date` is an ISO 8601 date
+-- (ASM-004, Q-006: 14 days after the pickup day). A loan is current while
+-- `returned_at` is NULL.
+CREATE TABLE IF NOT EXISTS loans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tool_id INTEGER NOT NULL REFERENCES tools (id),
+    member_id INTEGER NOT NULL REFERENCES members (id),
+    reservation_id INTEGER NOT NULL REFERENCES reservations (id),
+    picked_up_at TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    returned_at TEXT
+);
