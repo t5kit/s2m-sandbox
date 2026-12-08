@@ -1,0 +1,33 @@
+"""Maple Hollow tool library website.
+
+`flask run` finds this package and calls `create_app()`.
+"""
+
+import os
+
+from flask import Flask, render_template
+
+from . import db
+
+DATABASE_FILENAME = "library.sqlite3"
+
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+    app.config.from_mapping(
+        SECRET_KEY=os.environ.get("SECRET_KEY"),
+        # One SQLite database file next to the app (REQ-023).
+        DATABASE=os.path.join(app.root_path, DATABASE_FILENAME),
+    )
+    if test_config is not None:
+        app.config.update(test_config)
+
+    db.init_app(app)
+    with app.app_context():
+        db.init_db()
+
+    @app.get("/")
+    def home():
+        return render_template("home.html")
+
+    return app
