@@ -1,6 +1,6 @@
 # spec-to-merge configuration for a test of the fictional sample project.
 # Set paused to false once the Apps, secrets and variables are in place.
-paused: true
+paused: false
 # Only the keys used so far are shown; see docs/design.md §10.
 inbox:
   type: directory
