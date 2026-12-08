@@ -1,6 +1,6 @@
-"""Tools and the public catalog (REQ-005)."""
+"""Tools and the public catalog (REQ-005), with search and filter (REQ-006)."""
 
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, request
 
 from .db import get_db
 
@@ -35,12 +35,38 @@ def all_tools():
     ).fetchall()
 
 
+def find_tools(query="", category=""):
+    """Return the tools whose name contains `query` (ignoring case) and,
+    if `category` is one of CATEGORIES, that are in that category (REQ-006).
+
+    An empty query or category does not filter. Matching is done in Python
+    with casefold() so that it ignores case for non-ASCII letters too and
+    treats characters such as % and _ literally.
+    """
+    needle = query.strip().casefold()
+    return [
+        tool
+        for tool in all_tools()
+        if needle in tool["name"].casefold()
+        and (category not in CATEGORIES or tool["category"] == category)
+    ]
+
+
 @bp.get("/catalog")
 def catalog():
-    """The public catalog; no login needed (REQ-005)."""
+    """The public catalog; no login needed for browsing, searching or
+    filtering (REQ-005, REQ-006, ASM-002)."""
+    query = request.args.get("q", "").strip()
+    category = request.args.get("category", "")
+    if category not in CATEGORIES:
+        category = ""
     return render_template(
         "catalog.html",
-        tools=all_tools(),
+        tools=find_tools(query, category),
+        query=query,
+        category=category,
+        categories=CATEGORIES,
+        filtered=bool(query or category),
         available=AVAILABLE,
         status_labels=STATUS_LABELS,
         photo_folder=PHOTO_FOLDER,
