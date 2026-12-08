@@ -11,6 +11,9 @@
     <a class="site-name" href="{{ url_for('home') }}">Maple Hollow Tool Library</a>
     <nav>
       <a href="{{ url_for('tools.catalog') }}">Catalog</a>
+      {% if current_borrower %}
+        <a href="{{ url_for('loans.my_loans') }}">My loans</a>
+      {% endif %}
       {% if current_volunteer %}
         <a href="{{ url_for('front_desk.index') }}">Front desk</a>
       {% endif %}

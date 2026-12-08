@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}My loans · Maple Hollow Tool Library{% endblock %}
+{% block content %}
+  <h1>My loans</h1>
+  {% if loans %}
+    <ul class="loan-list">
+      {% for loan in loans %}
+        <li data-tool-id="{{ loan.tool_id }}">
+          {{ loan.tool_name }}, due back on <time datetime="{{ loan.due_date }}">{{ loan.due_date }}</time>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>You have no tools on loan.</p>
+  {% endif %}
+{% endblock %}
