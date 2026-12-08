@@ -17,3 +17,11 @@ python3 -m venv .venv
 The data lives in `app/library.sqlite3`. The app creates it on start, or you
 can create it with `flask init-db`. Set the `SECRET_KEY` environment variable
 before using features that need sessions.
+
+## Scheduled jobs
+
+Run these regularly (for example from cron); each is safe to run repeatedly.
+
+```sh
+.venv/bin/flask expire-reservations   # end reservations not picked up within 2 days
+```
