@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Catalog · Maple Hollow Tool Library{% endblock %}
+{% block content %}
+  <h1>Catalog</h1>
+  {% if tools %}
+    <ul class="catalog">
+      {% for tool in tools %}
+        <li class="tool" data-tool-id="{{ tool.id }}">
+          <img class="tool-photo" src="{{ url_for('static', filename=photo_folder ~ '/' ~ tool.photo) }}" alt="Photo of {{ tool.name }}">
+          <h2 class="tool-name">{{ tool.name }}</h2>
+          <p class="tool-description">{{ tool.description }}</p>
+          <p class="tool-category">Category: {{ tool.category }}</p>
+          {% if tool.status == available %}
+            <p class="availability available">Available now</p>
+          {% else %}
+            <p class="availability unavailable">Not available: {{ status_labels[tool.status] }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>There are no tools in the catalog yet.</p>
+  {% endif %}
+{% endblock %}
