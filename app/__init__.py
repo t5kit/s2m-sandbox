@@ -26,6 +26,10 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
+    from . import tools
+
+    app.register_blueprint(tools.bp)
+
     @app.get("/")
     def home():
         return render_template("home.html")

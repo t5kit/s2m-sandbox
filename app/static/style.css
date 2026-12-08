@@ -16,6 +16,43 @@ header .site-name {
   text-decoration: none;
 }
 
+header nav {
+  display: inline;
+  margin-left: 1rem;
+}
+
+header nav a {
+  color: #fff;
+}
+
+.catalog {
+  list-style: none;
+  padding: 0;
+}
+
+.tool {
+  border-bottom: 1px solid #ddd;
+  padding: 1rem 0;
+}
+
+.tool-photo {
+  max-width: 12rem;
+  height: auto;
+}
+
+.tool-name {
+  margin: 0.5rem 0 0;
+}
+
+.availability.available {
+  color: #2f5d3a;
+  font-weight: bold;
+}
+
+.availability.unavailable {
+  color: #8a2b2b;
+}
+
 main {
   max-width: 60rem;
   margin: 0 auto;
