@@ -1,11 +1,17 @@
 # Requests from later agents to reshape requirements. Later agents add
 # entries; spec-normalizer sets status and response.
-feedback: []
-#  - id: FB-001
-#    from: issue-planner
-#    requirement: REQ-001
-#    kind: partial-blocker      # partial-blocker | split
-#    detail: >
-#      <what is wrong with the requirement's shape>
-#    status: open               # open | applied | declined
-#    response: ""
+feedback:
+  - id: FB-001
+    from: issue-planner
+    requirement: REQ-017
+    kind: split
+    detail: >
+      REQ-017 mixes two separate behaviors that are planned as different
+      units: joining a waiting list (criteria 1 and 2, U-015) and handing the
+      tool to the next member when it becomes available or a waiting-list
+      reservation lapses (criteria 3 to 5, U-016). Also, the second
+      acceptance criterion line runs into the third ("...or join the same
+      list twice.- [ ] When the tool becomes available again..."), so the two
+      criteria are parsed as one; please put them on separate lines.
+    status: open
+    response: ""

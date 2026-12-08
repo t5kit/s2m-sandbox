@@ -1,18 +1,475 @@
 # Maintained by issue-planner. The workflow fills in `issue`.
-units: []
-#  - key: U-001
-#    title: <delivered behavior>
-#    status: planned            # planned | cancelled
-#    requirements: [REQ-001]
-#    parent: null
-#    depends_on: []
-#    blocked_by: []
-#    summary: >
-#      <what this unit delivers>
-#    acceptance_criteria:
-#      - <criterion> (REQ-001)
-#    notes: ""
-#    issue: null
+units:
+  - key: U-001
+    title: The Flask app skeleton runs locally with SQLite, Jinja templates and pytest
+    status: planned
+    requirements: [REQ-022, REQ-023, REQ-024, REQ-025]
+    parent: null
+    depends_on: []
+    blocked_by: []
+    summary: >
+      Sets up the empty repository as a Python 3.10+ Flask app with a
+      requirements.txt, a single SQLite database file next to the app accessed
+      through sqlite3, a base Jinja template with plain HTML and CSS, and a
+      pytest suite using Flask's test client, with one placeholder home page.
+    acceptance_criteria:
+      - The app runs on Python 3.10 and uses Flask. (REQ-022)
+      - All Python dependencies are listed in `requirements.txt`. (REQ-022)
+      - After installing `requirements.txt`, `flask run` starts the website locally. (REQ-022)
+      - The app stores its data in one SQLite database file located next to the app. (REQ-023)
+      - Database access uses the `sqlite3` standard-library module; no ORM is listed in `requirements.txt` or imported. (REQ-023)
+      - Every page is produced by a Jinja template rendered by Flask. (REQ-024)
+      - No JavaScript framework is included in the project or its pages. (REQ-024)
+      - Running `pytest` from the project root runs the test suite. (REQ-025)
+      - Tests of web behavior use Flask's test client. (REQ-025)
+    notes: >
+      Include a way to create the database schema (for example an init
+      function used by the app and by tests with a temporary database file).
+      Later units add their own tables. The REQ-023, REQ-024 and REQ-025 rules
+      keep applying to every later unit.
+    issue: 21
+
+  - key: U-002
+    title: Anyone can browse the tool catalog with photo, description, category and availability
+    status: planned
+    requirements: [REQ-005]
+    parent: null
+    depends_on: [U-001]
+    blocked_by: []
+    summary: >
+      Adds the tools table (name, photo, short description, one category, and
+      a status of available, reserved, borrowed or in repair) and a public
+      catalog page listing every tool.
+    acceptance_criteria:
+      - The catalog page lists every tool in the database. (REQ-005)
+      - Each tool shows a photo, a short description, its category and whether it is available right now. (REQ-005)
+      - Every tool has exactly one category out of Garden, Power tools, Hand tools, Ladders, Other. (REQ-005)
+      - A visitor who is not logged in can open the catalog and see all tools. (REQ-005)
+      - A tool that is reserved, borrowed or in repair is not shown as available. (REQ-005)
+    notes: >
+      Per ASM-001 (Q-003, open assumption) there are no screens for adding or
+      editing tools; tools are loaded into the database outside the website.
+      Tests insert tools directly. Do not build tool editing screens.
+    issue: 22
+
+  - key: U-003
+    title: Visitors can search the catalog by name and filter it by category
+    status: planned
+    requirements: [REQ-006]
+    parent: null
+    depends_on: [U-002]
+    blocked_by: []
+    summary: >
+      Adds a name search box and a category filter to the catalog page, both
+      usable without logging in and combinable.
+    acceptance_criteria:
+      - Searching for a word shows only tools whose name contains that word, ignoring case. (REQ-006)
+      - A search that matches nothing shows an empty result with a message, not an error. (REQ-006)
+      - Choosing a category shows only tools in that category. (REQ-006)
+      - Search and category filter can be combined. (REQ-006)
+      - Search and filter work for visitors who are not logged in. (REQ-006, ASM-002)
+    notes: >
+      ASM-002 (Q-004, open assumption): search and filter are public. A plain
+      HTML form with GET parameters fits REQ-024.
+    issue: 23
+
+  - key: U-004
+    title: Catalog pages are usable on a 360-pixel-wide phone screen
+    status: planned
+    requirements: [REQ-007]
+    parent: null
+    depends_on: [U-003]
+    blocked_by: []
+    summary: >
+      Makes the catalog page, including its search and filter controls,
+      responsive so it works on phones without horizontal scrolling.
+    acceptance_criteria:
+      - Catalog pages include a responsive viewport meta tag. (REQ-007)
+      - At a screen width of 360 CSS pixels, catalog pages need no horizontal scrolling. (REQ-007, ASM-003)
+      - At that width, tool photos, names, categories and availability remain readable, and search and filter controls remain usable. (REQ-007, ASM-003)
+    notes: >
+      ASM-003 (Q-005, open assumption) sets the 360 CSS pixel target. Plain
+      CSS only (REQ-024).
+    issue: 24
+
+  - key: U-005
+    title: Residents can sign up as members
+    status: planned
+    requirements: [REQ-001]
+    parent: null
+    depends_on: [U-001]
+    blocked_by: []
+    summary: >
+      Adds the members table and a sign-up form for name, email address,
+      phone number, home address and password.
+    acceptance_criteria:
+      - The sign-up form asks for name, email address, phone number, home address and password. (REQ-001)
+      - Submitting the form with all fields filled creates a member account. (REQ-001)
+      - Submitting the form with any of these fields missing shows an error and creates no account. (REQ-001)
+      - Signing up with an email address that already belongs to a member shows an error and creates no account. (REQ-001)
+    notes: >
+      Store passwords hashed (Werkzeug, which ships with Flask, provides
+      helpers). Retention of this data (REQ-003) is a separate unit held by
+      Q-001.
+    issue: 25
+
+  - key: U-006
+    title: Members can log in and log out
+    status: planned
+    requirements: [REQ-002]
+    parent: null
+    depends_on: [U-005]
+    blocked_by: []
+    summary: >
+      Adds a login form using email address and password, a logout action,
+      and a way to mark pages as members-only.
+    acceptance_criteria:
+      - A member who enters their correct email address and password is logged in. (REQ-002)
+      - A wrong password or unknown email address shows an error and does not log anyone in. (REQ-002)
+      - A logged-in member can log out; after logging out, member-only pages require logging in again. (REQ-002)
+    notes: >
+      Use Flask's session. Provide a reusable "login required" check that
+      later units use for member-only pages.
+    issue: 26
+
+  - key: U-007
+    title: Logged-in members can reserve an available tool
+    status: planned
+    requirements: [REQ-008]
+    parent: null
+    depends_on: [U-002, U-006]
+    blocked_by: []
+    summary: >
+      Adds reservations and a reserve button in the catalog for logged-in
+      members; reserving makes the tool unavailable.
+    acceptance_criteria:
+      - A logged-in member can reserve a tool that is available; the tool is then no longer shown as available. (REQ-008)
+      - A tool that is not available (reserved, borrowed or in repair) cannot be reserved. (REQ-008)
+      - A visitor who is not logged in cannot reserve a tool. (REQ-008)
+    notes: >
+      Record when the reservation was made; U-008 uses it to end
+      reservations after 2 days. The 3-tool limit is U-009 and deposits are
+      U-019.
+    issue: 27
+
+  - key: U-008
+    title: Reservations not picked up within 2 days end and the tool becomes available
+    status: planned
+    requirements: [REQ-008]
+    parent: null
+    depends_on: [U-007]
+    blocked_by: []
+    summary: >
+      Adds the job that ends reservations older than 2 days that were not
+      picked up and puts the tool back to available.
+    acceptance_criteria:
+      - A reservation not picked up within 2 days of being made ends, and the tool becomes available again. (REQ-008)
+    notes: >
+      Assumption (Q-018, filed by issue-planner): the job is a `flask`
+      command line command, for example `flask expire-reservations`, that is
+      safe to run repeatedly and is scheduled by the operator later. Keep the
+      logic in a function that takes the current time so tests can control
+      it. U-016 later hands lapsed tools to the waiting list instead.
+    issue: 28
+
+  - key: U-009
+    title: Members cannot have more than 3 tools reserved or borrowed at once
+    status: planned
+    requirements: [REQ-009]
+    parent: null
+    depends_on: [U-008, U-011]
+    blocked_by: []
+    summary: >
+      Enforces the limit of 3 reserved plus borrowed tools per member when
+      reserving, with a message explaining the limit.
+    acceptance_criteria:
+      - A member with fewer than 3 tools reserved or borrowed can reserve an available tool. (REQ-009)
+      - A member with 3 tools reserved or borrowed in total (for example 2 borrowed and 1 reserved) cannot make another reservation and sees a message explaining the limit. (REQ-009)
+      - When one of the member's reservations ends or a loan is returned, the member can reserve again. (REQ-009)
+    notes: >
+      Put the count in one reusable function; U-016 uses it to skip members
+      at the limit.
+    issue: 29
+
+  - key: U-010
+    title: Volunteers log in with their own account and reach the front desk screens
+    status: planned
+    requirements: [REQ-020]
+    parent: null
+    depends_on: [U-006]
+    blocked_by: []
+    summary: >
+      Adds volunteer accounts, volunteer login and an access-controlled front
+      desk page that only volunteers can open.
+    acceptance_criteria:
+      - A volunteer can log in with their own account and reach the front desk screens. (REQ-020)
+      - Visitors who are not logged in, and logged-in members without a volunteer account, are refused access to front desk screens. (REQ-020)
+    notes: >
+      Assumption (Q-017, filed by issue-planner): a volunteer account is a
+      separate account with its own email address and password and a
+      volunteer role, using the same login page as members. Creating
+      volunteer accounts through the website is U-024 (held by Q-016); in
+      this unit tests create volunteer accounts directly in the database.
+    issue: 30
+
+  - key: U-011
+    title: Volunteers mark reserved tools as picked up and borrowed tools as returned
+    status: planned
+    requirements: [REQ-018, REQ-008, REQ-010]
+    parent: null
+    depends_on: [U-007, U-010]
+    blocked_by: []
+    summary: >
+      Adds loans and front desk actions to mark a reserved tool as picked up,
+      which starts a 14-day loan, and to mark a borrowed tool as returned,
+      which ends the loan and makes the tool available.
+    acceptance_criteria:
+      - A logged-in volunteer can mark a reserved tool as picked up by the member who reserved it; this starts a loan. (REQ-018)
+      - A reservation picked up within 2 days becomes a loan. (REQ-008)
+      - A tool picked up on a given day has a due date 14 days later. (REQ-010, ASM-004)
+      - A logged-in volunteer can mark a borrowed tool as returned; the loan ends and the tool becomes available. (REQ-018)
+      - Members and visitors who are not volunteers cannot mark tools as picked up or returned. (REQ-018)
+    notes: >
+      ASM-004 (Q-006, open assumption): loans are 14 days from pickup. U-016
+      later sends returned tools to the waiting list instead of available,
+      and U-014 adds the damaged option. The proof-of-address check (REQ-004)
+      is U-023, held by Q-002.
+    issue: 31
+
+  - key: U-012
+    title: Members can see the due date of each of their loans
+    status: planned
+    requirements: [REQ-010]
+    parent: null
+    depends_on: [U-011]
+    blocked_by: []
+    summary: >
+      Adds a members-only page listing the member's current loans with their
+      due dates.
+    acceptance_criteria:
+      - The member can see the due date of each of their loans. (REQ-010)
+    notes: ""
+    issue: 32
+
+  - key: U-013
+    title: Members can extend a loan once by 14 days when nobody is waiting
+    status: planned
+    requirements: [REQ-011]
+    parent: null
+    depends_on: [U-012, U-015]
+    blocked_by: []
+    summary: >
+      Adds an extend action on the member's loans page that moves the due
+      date 14 days later, once per loan, and refuses it when someone is on
+      the tool's waiting list.
+    acceptance_criteria:
+      - A member can extend their own loan; the due date moves 14 days later. (REQ-011)
+      - A loan that has already been extended once cannot be extended again. (REQ-011)
+      - A loan cannot be extended while another member is on the waiting list for that tool; the member sees a message saying why. (REQ-011, ASM-005)
+    notes: >
+      ASM-005 (Q-007, open assumption): anyone on the waiting list blocks the
+      extension.
+    issue: 33
+
+  - key: U-014
+    title: Tools returned damaged get a note and stay in repair until a volunteer marks them repaired
+    status: planned
+    requirements: [REQ-019]
+    parent: null
+    depends_on: [U-011, U-016]
+    blocked_by: []
+    summary: >
+      Adds a damaged option with a required note to the return action, the
+      "in repair" status, a list of damage notes for volunteers, and a
+      repaired action that releases the tool.
+    acceptance_criteria:
+      - When marking a tool as returned, a volunteer can mark it as damaged and must enter a note. (REQ-019)
+      - A tool returned damaged has the status "in repair", is not available, and cannot be reserved. (REQ-019)
+      - The damage note is visible to volunteers. (REQ-019)
+      - A volunteer can mark an "in repair" tool as repaired; it then becomes available, or is reserved for the first member on its waiting list. (REQ-019, ASM-008)
+    notes: >
+      ASM-008 (Q-015, open assumption): a volunteer ends the repair on the
+      front desk screens. Reuse U-016's hand-over logic when the tool is
+      repaired.
+    issue: 34
+
+  - key: U-015
+    title: Members can join the waiting list of an unavailable tool
+    status: planned
+    requirements: [REQ-017]
+    parent: null
+    depends_on: [U-007]
+    blocked_by: []
+    summary: >
+      Adds an ordered waiting list per tool and a join button for logged-in
+      members on tools that are not available.
+    acceptance_criteria:
+      - A logged-in member can join the waiting list of a tool that is not available. (REQ-017)
+      - A member cannot join the waiting list of a tool that is available, or join the same list twice. (REQ-017)
+    notes: >
+      Joining a list does not count toward the 3-tool limit (ASM-007, Q-014).
+      See FB-001: REQ-017's second and third criteria are merged on one line
+      in the requirement.
+    issue: 35
+
+  - key: U-016
+    title: A tool that becomes available is reserved for the first member on its waiting list
+    status: planned
+    requirements: [REQ-017]
+    parent: null
+    depends_on: [U-008, U-009, U-011, U-015]
+    blocked_by: []
+    summary: >
+      When a tool is returned or a waiting-list reservation lapses, reserves
+      it for the next eligible member on its waiting list and produces a
+      notification email; otherwise the tool becomes available.
+    acceptance_criteria:
+      - When the tool becomes available again, it is reserved for the first member on the list, that member is removed from the list, and a notification email is produced for them. (REQ-017)
+      - If that reservation is not picked up within 2 days, the tool is reserved for the next member on the list, who gets the email; if the list is empty, the tool becomes available. (REQ-017, ASM-007)
+      - A member who already has 3 tools reserved or borrowed is skipped and stays on the list. (REQ-017, ASM-007)
+    notes: >
+      ASM-007 (Q-014, open assumption) sets the 2-day hold and the skip rule.
+      "Produced" means the email is recorded (for example in an outbox table)
+      for delivery; real delivery is U-018, held by Q-013. Hook into the
+      return action (U-011) and the lapse job (U-008, Q-018). Expose the
+      hand-over as one function so U-014 can call it when a tool is repaired.
+    issue: 36
+
+  - key: U-017
+    title: A due-date reminder email is produced 3 days before each loan is due
+    status: planned
+    requirements: [REQ-015]
+    parent: null
+    depends_on: [U-013]
+    blocked_by: []
+    summary: >
+      Adds the job that produces one reminder email per open loan on the day
+      3 days before its current due date.
+    acceptance_criteria:
+      - For a loan due on day D, one reminder email is produced for the borrowing member on day D-3. (REQ-015, ASM-006)
+      - The reminder names the tool and its due date. (REQ-015)
+      - If the loan is extended before day D-3, the reminder follows the new due date. (REQ-015)
+      - No reminder is produced for a loan that has already been returned. (REQ-015)
+    notes: >
+      ASM-006 (Q-012, open assumption): one reminder, 3 days before. Assumption
+      (Q-018, filed by issue-planner): run as a repeatable `flask` command, for
+      example `flask send-reminders`, that never produces the same reminder
+      twice. Produce emails the same way as U-016; delivery is U-018.
+    issue: 37
+
+  - key: U-018
+    title: Produced emails are delivered to members through the chosen email service
+    status: planned
+    requirements: [REQ-016]
+    parent: null
+    depends_on: [U-016, U-017]
+    blocked_by: []
+    summary: >
+      Delivers the reminder and waiting-list emails produced by the app to
+      each member's email address through the email service decided in
+      Q-013.
+    acceptance_criteria:
+      - Reminder and waiting-list emails are delivered to the member's email address through the service decided in Q-013. (REQ-016)
+    notes: "Held by Q-013 (email service). Keep service settings and credentials out of the repository."
+    issue: 38
+
+  - key: U-019
+    title: Members pay a deposit online when reserving a power tool
+    status: planned
+    requirements: [REQ-012]
+    parent: null
+    depends_on: [U-007]
+    blocked_by: []
+    summary: >
+      Requires an online deposit payment through the chosen payment service
+      before a power-tool reservation is made.
+    acceptance_criteria:
+      - Reserving a tool in the Power tools category requires paying the deposit online. (REQ-012)
+      - If the deposit payment fails or is cancelled, no reservation is made and the tool stays available. (REQ-012)
+      - Reserving tools in other categories requires no deposit. (REQ-012)
+    notes: "Held by Q-008 (payment service) and Q-009 (deposit amount)."
+    issue: 39
+
+  - key: U-020
+    title: Power-tool deposits are refunded on undamaged return
+    status: planned
+    requirements: [REQ-013]
+    parent: null
+    depends_on: [U-014, U-019]
+    blocked_by: []
+    summary: >
+      Refunds the deposit when a volunteer marks a power tool returned
+      undamaged, and handles deposits for damaged returns and lapsed
+      reservations as decided in Q-010.
+    acceptance_criteria:
+      - When a volunteer marks a power tool as returned undamaged, the member's deposit is refunded. (REQ-013)
+      - Deposits for damaged returns and lapsed reservations are handled as decided in Q-010. (REQ-013)
+    notes: "Held by Q-008 (payment service) and Q-010 (damaged and lapsed deposits)."
+    issue: 40
+
+  - key: U-021
+    title: Deposits are collected for power-tool reservations made from the waiting list
+    status: planned
+    requirements: [REQ-014]
+    parent: null
+    depends_on: [U-016, U-019]
+    blocked_by: []
+    summary: >
+      Collects the deposit for a power tool that is reserved for a member
+      automatically from the waiting list, in the way decided in Q-011.
+    acceptance_criteria:
+      - The deposit for a power-tool reservation made from the waiting list is collected as decided in Q-011. (REQ-014)
+    notes: "Held by Q-008 (payment service) and Q-011 (how waiting-list deposits are collected)."
+    issue: 41
+
+  - key: U-022
+    title: Member personal data is kept and removed according to the retention policy
+    status: planned
+    requirements: [REQ-003]
+    parent: null
+    depends_on: [U-005]
+    blocked_by: []
+    summary: >
+      Implements the retention policy for member name, email address, phone
+      number and home address once Q-001 decides it.
+    acceptance_criteria:
+      - Member personal data is kept and removed according to the policy decided in Q-001. (REQ-003)
+    notes: "Held by Q-001 (retention policy)."
+    issue: 42
+
+  - key: U-023
+    title: The website supports the first-pickup proof-of-address check
+    status: planned
+    requirements: [REQ-004]
+    parent: null
+    depends_on: [U-011]
+    blocked_by: []
+    summary: >
+      Supports the front desk's proof-of-address check at a member's first
+      pickup in the way decided in Q-002.
+    acceptance_criteria:
+      - The website supports the first-pickup proof-of-address check as decided in Q-002. (REQ-004)
+    notes: >
+      Held by Q-002. If Q-002 is answered with option 3 (the check stays on
+      paper), this unit may be cancelled by a later planning run.
+    issue: 43
+
+  - key: U-024
+    title: Only the coordinator can create volunteer accounts
+    status: planned
+    requirements: [REQ-021]
+    parent: null
+    depends_on: [U-010]
+    blocked_by: []
+    summary: >
+      Sets up the coordinator account and a screen where the coordinator,
+      and nobody else, creates volunteer accounts.
+    acceptance_criteria:
+      - The coordinator can create a volunteer account. (REQ-021)
+      - A volunteer who is not the coordinator cannot create volunteer accounts. (REQ-021)
+      - Members and visitors cannot create volunteer accounts. (REQ-021)
+      - The coordinator account is set up as decided in Q-016. (REQ-021)
+    notes: "Held by Q-016 (coordinator account and role)."
+    issue: 44
+
 unplanned: []
-#  - requirement: REQ-000
-#    reason: <why no unit is needed>
