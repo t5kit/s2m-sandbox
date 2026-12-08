@@ -25,6 +25,15 @@ header nav a {
   color: #fff;
 }
 
+.catalog-search label {
+  margin-right: 0.25rem;
+}
+
+.catalog-search input,
+.catalog-search select {
+  margin-right: 0.75rem;
+}
+
 .catalog {
   list-style: none;
   padding: 0;
