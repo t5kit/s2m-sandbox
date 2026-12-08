@@ -5,6 +5,7 @@ import configparser
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
@@ -197,7 +198,25 @@ def test_req025_pytest_config_in_project_root_points_at_tests():
     config = configparser.ConfigParser()
     config.read(PROJECT_ROOT / "pytest.ini")
     assert config.get("pytest", "testpaths").split() == ["tests"]
+    assert "." in config.get("pytest", "pythonpath").split()
     assert Path(__file__).parent == PROJECT_ROOT / "tests"
+
+
+def test_req025_bare_pytest_from_project_root_collects_the_suite():
+    """The `pytest` console script, not `python -m pytest`, can import the app."""
+    pytest_script = Path(sys.executable).parent / "pytest"
+    assert pytest_script.is_file()
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    result = subprocess.run(
+        [str(pytest_script), "--collect-only", "-q", "-p", "no:cacheprovider"],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "test_skeleton.py::test_req025_web_tests_use_flask_test_client" in result.stdout
 
 
 # REQ-025: Tests of web behavior use Flask's test client.

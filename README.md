@@ -11,7 +11,7 @@ Requires Python 3.10 or newer.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/flask run        # http://127.0.0.1:5000/
-.venv/bin/python -m pytest # run the tests
+.venv/bin/pytest           # run the tests
 ```
 
 The data lives in `app/library.sqlite3`. The app creates it on start, or you
