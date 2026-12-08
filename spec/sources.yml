@@ -2,7 +2,7 @@
 sources:
   - path: inbox/meeting-notes-2026-11.md
     sha256: d95ac384bba60ccbd6d6f3c2fe184d142ef494e3bc4896d261452595da626184
-    requirements: [REQ-010, REQ-011, REQ-014, REQ-015, REQ-016, REQ-017, REQ-020, REQ-021]
+    requirements: [REQ-010, REQ-011, REQ-014, REQ-015, REQ-016, REQ-017, REQ-020, REQ-021, REQ-026]
   - path: inbox/tech-notes.md
     sha256: 0b4dff966291dfabd1c3b200e15da392460b94981a64129b3a06e9709d4ac504
     requirements: [REQ-022, REQ-023, REQ-024, REQ-025]
