@@ -29,13 +29,14 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
-    from . import loans, reservations, tools, waiting_list
+    from . import loans, reminders, reservations, tools, waiting_list
 
     app.register_blueprint(tools.bp)
     app.register_blueprint(reservations.bp)
     app.register_blueprint(waiting_list.bp)
     app.register_blueprint(loans.bp)
     app.cli.add_command(reservations.expire_reservations_command)
+    app.cli.add_command(reminders.send_reminders_command)
 
     @app.get("/")
     def home():

@@ -112,3 +112,29 @@ CREATE TABLE IF NOT EXISTS damage_notes (
     created_at TEXT NOT NULL,
     repaired_at TEXT
 );
+
+-- Outbox of produced emails (REQ-015, REQ-026). Producing an email records
+-- it here; delivering it through the email service is U-018 (REQ-016), which
+-- can set `sent_at` once an email is delivered. `created_at` is an ISO 8601
+-- UTC timestamp.
+CREATE TABLE IF NOT EXISTS emails (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES members (id),
+    to_address TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    sent_at TEXT
+);
+
+-- Due-date reminders already produced (REQ-015): at most one per loan and
+-- due date, so running the reminder job again never produces the same
+-- reminder twice (Q-018). An extended loan has a new due date and gets its
+-- own reminder for it.
+CREATE TABLE IF NOT EXISTS loan_reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    loan_id INTEGER NOT NULL REFERENCES loans (id),
+    due_date TEXT NOT NULL,
+    email_id INTEGER NOT NULL REFERENCES emails (id),
+    UNIQUE (loan_id, due_date)
+);
