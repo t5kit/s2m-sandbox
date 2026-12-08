@@ -1,6 +1,6 @@
 """Tools and the public catalog (REQ-005), with search and filter (REQ-006)."""
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, g, render_template, request
 
 from .db import get_db
 
@@ -60,6 +60,9 @@ def catalog():
     category = request.args.get("category", "")
     if category not in CATEGORIES:
         category = ""
+    from .waiting_list import waiting_tool_ids
+
+    waiting = waiting_tool_ids(g.member["id"]) if g.member is not None else set()
     return render_template(
         "catalog.html",
         tools=find_tools(query, category),
@@ -70,4 +73,5 @@ def catalog():
         available=AVAILABLE,
         status_labels=STATUS_LABELS,
         photo_folder=PHOTO_FOLDER,
+        waiting=waiting,
     )

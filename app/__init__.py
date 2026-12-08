@@ -29,10 +29,11 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
-    from . import reservations, tools
+    from . import reservations, tools, waiting_list
 
     app.register_blueprint(tools.bp)
     app.register_blueprint(reservations.bp)
+    app.register_blueprint(waiting_list.bp)
     app.cli.add_command(reservations.expire_reservations_command)
 
     @app.get("/")
