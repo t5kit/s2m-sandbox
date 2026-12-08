@@ -16,6 +16,9 @@ bp = Blueprint("front_desk", __name__, url_prefix="/front-desk")
 PICKED_UP_MESSAGE = "{name} is now on loan to {member}, due back on {due}."
 CANNOT_PICK_UP_MESSAGE = "{name} has no current reservation, so it cannot be marked as picked up."
 RETURNED_MESSAGE = "{name} is returned and available again."
+RETURNED_TO_WAITING_LIST_MESSAGE = (
+    "{name} is returned and now reserved for {member}, from its waiting list."
+)
 CANNOT_RETURN_MESSAGE = "{name} is not borrowed, so it cannot be marked as returned."
 
 
@@ -24,6 +27,14 @@ def _tool_or_404(tool_id):
     if tool is None:
         abort(404)
     return tool
+
+
+def _reserved_for(tool_id):
+    """Return the name of the member the tool is reserved for, or None."""
+    for row in reserved_tools():
+        if row["id"] == tool_id:
+            return row["borrower_name"]
+    return None
 
 
 @bp.get("")
@@ -56,7 +67,11 @@ def pick_up(tool_id):
 def return_(tool_id):
     tool = _tool_or_404(tool_id)
     if return_tool(tool_id):
-        flash(RETURNED_MESSAGE.format(name=tool["name"]))
+        holder = _reserved_for(tool_id)
+        if holder is None:
+            flash(RETURNED_MESSAGE.format(name=tool["name"]))
+        else:
+            flash(RETURNED_TO_WAITING_LIST_MESSAGE.format(name=tool["name"], member=holder))
     else:
         flash(CANNOT_RETURN_MESSAGE.format(name=tool["name"]))
     return redirect(url_for("front_desk.index"))

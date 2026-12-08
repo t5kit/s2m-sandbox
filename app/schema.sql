@@ -75,6 +75,20 @@ CREATE TABLE IF NOT EXISTS loans (
     returned_at TEXT
 );
 
+-- Outbox of emails produced by the website (REQ-026). An email is
+-- "produced" when it is recorded here; `sent_at` stays NULL until real
+-- delivery (U-018, held by Q-013) sends it. `created_at` is an ISO 8601 UTC
+-- timestamp.
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL REFERENCES members (id),
+    to_address TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    sent_at TEXT
+);
+
 -- Loan extensions (REQ-011). A loan can be extended once: one row per
 -- extended loan. Extending moves `loans.due_date` 14 days later, so
 -- `loans.due_date` is always the current due date.

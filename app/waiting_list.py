@@ -2,7 +2,7 @@
 
 Each tool has an ordered waiting list. Being on a list does not count toward
 the 3-tool limit (ASM-007, Q-014). Handing the tool to the first member in
-line when it comes back is U-016 (REQ-026).
+line when it comes back is in app/handover.py (REQ-026).
 """
 
 from datetime import datetime, timezone
