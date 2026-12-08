@@ -3,6 +3,8 @@
 Reserving changes the tool's status from available to reserved and records
 when the reservation was made. Reservations that are not picked up within
 RESERVATION_HOLD end, and the tool becomes available again (U-008).
+A member can have at most MAX_TOOLS_PER_MEMBER tools reserved or borrowed
+at the same time (REQ-009).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -18,9 +20,52 @@ bp = Blueprint("reservations", __name__)
 
 RESERVED_MESSAGE = "You reserved {name}."
 NOT_AVAILABLE_MESSAGE = "{name} is not available, so it cannot be reserved."
+LIMIT_MESSAGE = (
+    "You cannot reserve {name}: members can have at most {limit} tools"
+    " reserved or borrowed at the same time, and you already have {count}."
+    " Return a tool or wait for a reservation to end, then try again."
+)
+
+# How many tools a member can have reserved or borrowed at once (REQ-009).
+MAX_TOOLS_PER_MEMBER = 3
 
 # How long a reservation is held for pickup (REQ-008).
 RESERVATION_HOLD = timedelta(days=2)
+
+
+def tools_held_count(member_id, now=None):
+    """Return how many tools the member has reserved or borrowed right now,
+    together (REQ-009).
+
+    A reservation counts while its tool is still "reserved" for the member
+    (it is the tool's latest reservation) and it was made less than
+    RESERVATION_HOLD ago; a lapsed reservation has ended even if the expiry
+    job has not run yet, as for pickup. A loan counts until it is returned.
+    """
+    now = now or datetime.now(timezone.utc)
+    cutoff = now - RESERVATION_HOLD
+    conn = get_db()
+    reservations = conn.execute(
+        "SELECT r.reserved_at FROM tools t"
+        " JOIN reservations r"
+        "   ON r.id = (SELECT MAX(id) FROM reservations WHERE tool_id = t.id)"
+        " WHERE t.status = ? AND r.member_id = ?",
+        (RESERVED, member_id),
+    ).fetchall()
+    reserved = sum(
+        1 for row in reservations if datetime.fromisoformat(row["reserved_at"]) > cutoff
+    )
+    borrowed = conn.execute(
+        "SELECT COUNT(*) FROM loans WHERE member_id = ? AND returned_at IS NULL",
+        (member_id,),
+    ).fetchone()[0]
+    return reserved + borrowed
+
+
+def at_tool_limit(member_id, now=None):
+    """True if the member already has MAX_TOOLS_PER_MEMBER tools reserved or
+    borrowed, so they cannot get another one (REQ-009)."""
+    return tools_held_count(member_id, now) >= MAX_TOOLS_PER_MEMBER
 
 
 def reserve_tool(tool_id, member_id, now=None):
@@ -56,7 +101,10 @@ def reserve(tool_id):
     tool = get_db().execute("SELECT id, name FROM tools WHERE id = ?", (tool_id,)).fetchone()
     if tool is None:
         abort(404)
-    if reserve_tool(tool_id, g.member["id"]) is None:
+    count = tools_held_count(g.member["id"])
+    if count >= MAX_TOOLS_PER_MEMBER:
+        flash(LIMIT_MESSAGE.format(name=tool["name"], limit=MAX_TOOLS_PER_MEMBER, count=count))
+    elif reserve_tool(tool_id, g.member["id"]) is None:
         flash(NOT_AVAILABLE_MESSAGE.format(name=tool["name"]))
     else:
         flash(RESERVED_MESSAGE.format(name=tool["name"]))
