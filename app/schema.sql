@@ -28,3 +28,12 @@ CREATE TABLE IF NOT EXISTS tools (
         status IN ('available', 'reserved', 'borrowed', 'in_repair')
     )
 );
+
+-- Reservations (REQ-008). `reserved_at` is when the reservation was made,
+-- as an ISO 8601 UTC timestamp; U-008 uses it to end reservations after 2 days.
+CREATE TABLE IF NOT EXISTS reservations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tool_id INTEGER NOT NULL REFERENCES tools (id),
+    member_id INTEGER NOT NULL REFERENCES members (id),
+    reserved_at TEXT NOT NULL
+);
