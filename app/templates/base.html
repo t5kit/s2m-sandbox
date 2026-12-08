@@ -9,7 +9,10 @@
 <body>
   <header>
     <a class="site-name" href="{{ url_for('home') }}">Maple Hollow Tool Library</a>
-    <nav><a href="{{ url_for('tools.catalog') }}">Catalog</a></nav>
+    <nav>
+      <a href="{{ url_for('tools.catalog') }}">Catalog</a>
+      <a href="{{ url_for('accounts.signup') }}">Sign up</a>
+    </nav>
   </header>
   <main>
     {% block content %}{% endblock %}
