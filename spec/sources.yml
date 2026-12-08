@@ -1,5 +1,11 @@
 # Maps each inbox file to its content hash and the requirements derived from it.
-sources: []
-#  - path: inbox/example.docx
-#    sha256: <hash>
-#    requirements: [REQ-001]
+sources:
+  - path: inbox/meeting-notes-2026-11.md
+    sha256: d95ac384bba60ccbd6d6f3c2fe184d142ef494e3bc4896d261452595da626184
+    requirements: [REQ-010, REQ-011, REQ-014, REQ-015, REQ-016, REQ-017, REQ-020, REQ-021]
+  - path: inbox/tech-notes.md
+    sha256: 0b4dff966291dfabd1c3b200e15da392460b94981a64129b3a06e9709d4ac504
+    requirements: [REQ-022, REQ-023, REQ-024, REQ-025]
+  - path: inbox/tool-library-overview.md
+    sha256: abc548aa0a560d4f618d357e2d46780944544f198c81182a506d56de962c3f0e
+    requirements: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-012, REQ-013, REQ-014, REQ-015, REQ-016, REQ-018, REQ-019]
