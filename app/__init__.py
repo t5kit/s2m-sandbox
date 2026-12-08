@@ -29,9 +29,10 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
-    from . import tools
+    from . import reservations, tools
 
     app.register_blueprint(tools.bp)
+    app.register_blueprint(reservations.bp)
 
     @app.get("/")
     def home():
