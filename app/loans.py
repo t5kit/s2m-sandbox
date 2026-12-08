@@ -24,8 +24,9 @@ def _utc_iso(moment):
 
 def due_date_for(picked_up_at):
     """Return the due date of a loan picked up at `picked_up_at`: the pickup
-    day plus LOAN_LENGTH. The pickup day is the calendar day of the given
-    time in its own time zone."""
+    day plus LOAN_LENGTH (Q-006). The pickup day is the calendar day of the
+    given time in its own time zone; `pick_up_tool` passes the server's
+    local time (assumption, Q-021)."""
     return picked_up_at.date() + LOAN_LENGTH
 
 
