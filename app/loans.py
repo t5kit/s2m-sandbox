@@ -6,13 +6,20 @@ it into a loan for the member who reserved it (REQ-008). The loan is due
 LOAN_LENGTH after the pickup day (REQ-010, ASM-004). Returning the tool ends
 the loan and makes the tool available; U-016 (REQ-026) hooks into
 `return_tool` to hand it to the waiting list instead.
+
+Members see their current loans and due dates on the "My loans" page
+(REQ-010).
 """
 
 from datetime import datetime, timedelta, timezone
 
+from flask import Blueprint, g, render_template, request
+
 from .db import get_db
 from .reservations import RESERVATION_HOLD
 from .tools import AVAILABLE, BORROWED, RESERVED
+
+bp = Blueprint("loans", __name__)
 
 # How long a loan lasts, counted from the pickup day (ASM-004, Q-006).
 LOAN_LENGTH = timedelta(days=14)
@@ -128,3 +135,30 @@ def borrowed_tools():
         " WHERE t.status = ? ORDER BY t.name COLLATE NOCASE, t.id",
         (BORROWED,),
     ).fetchall()
+
+
+def member_loans(member_id):
+    """Return the member's current loans (not yet returned) with the tool
+    name and the due date, soonest due first."""
+    return get_db().execute(
+        "SELECT l.id, l.tool_id, t.name AS tool_name, l.due_date FROM loans l"
+        " JOIN tools t ON t.id = l.tool_id"
+        " WHERE l.member_id = ? AND l.returned_at IS NULL"
+        " ORDER BY l.due_date, t.name COLLATE NOCASE, l.id",
+        (member_id,),
+    ).fetchall()
+
+
+@bp.get("/my-loans")
+def my_loans():
+    """The logged-in member's loans with their due dates (REQ-010).
+
+    Visitors not logged in as a member get the login form instead, with
+    status 200 like every page without arguments (see the U-001 test that
+    requests every page), and come back here after logging in.
+    """
+    if g.member is None:
+        return render_template(
+            "login.html", error=None, email="", next_url=request.path
+        )
+    return render_template("my_loans.html", loans=member_loans(g.member["id"]))
