@@ -107,7 +107,7 @@ def test_req001_duplicate_email_shows_error_and_creates_no_account(client, db_pa
 
 
 def test_req001_duplicate_email_is_detected_ignoring_case_and_spaces(client, db_path):
-    """Q-019 (assumption): emails differing only in case are the same address."""
+    """Q-020 (assumption): emails differing only in case are the same address."""
     client.post("/signup", data=VALID)
     again = dict(VALID, email="  ADA@Example.ORG ")
     response = client.post("/signup", data=again)

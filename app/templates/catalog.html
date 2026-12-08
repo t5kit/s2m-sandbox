@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Catalog · Maple Hollow Tool Library{% endblock %}
+{% block content %}
+  <h1>Catalog</h1>
+  <form class="catalog-search" method="get" action="{{ url_for('tools.catalog') }}">
+    <label for="search-q">Name</label>
+    <input type="search" id="search-q" name="q" value="{{ query }}">
+    <label for="search-category">Category</label>
+    <select id="search-category" name="category">
+      <option value=""{% if not category %} selected{% endif %}>All categories</option>
+      {% for c in categories %}
+        <option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Search</button>
+  </form>
+  {% if tools %}
+    <ul class="catalog">
+      {% for tool in tools %}
+        <li class="tool" data-tool-id="{{ tool.id }}">
+          <img class="tool-photo" src="{{ url_for('static', filename=photo_folder ~ '/' ~ tool.photo) }}" alt="Photo of {{ tool.name }}">
+          <h2 class="tool-name">{{ tool.name }}</h2>
+          <p class="tool-description">{{ tool.description }}</p>
+          <p class="tool-category">Category: {{ tool.category }}</p>
+          {% if tool.status == available %}
+            <p class="availability available">Available now</p>
+          {% else %}
+            <p class="availability unavailable">Not available: {{ status_labels[tool.status] }}</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif filtered %}
+    <p class="no-results">No tools match your search.</p>
+  {% else %}
+    <p>There are no tools in the catalog yet.</p>
+  {% endif %}
+{% endblock %}

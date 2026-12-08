@@ -1,27 +1,89 @@
+/* Layout is fluid so catalog pages fit a 360 CSS pixel wide phone screen
+   without horizontal scrolling (REQ-007, ASM-003). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  font-size: 1rem;
   line-height: 1.5;
   color: #222;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 header {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.5rem;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
   padding: 0.75rem 1rem;
   background: #2f5d3a;
-}
-
-header nav a {
-  color: #fff;
 }
 
 header .site-name {
   color: #fff;
   font-weight: bold;
   text-decoration: none;
+}
+
+header nav a {
+  color: #fff;
+}
+
+.catalog-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.catalog-search input,
+.catalog-search select,
+.catalog-search button {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.catalog {
+  list-style: none;
+  padding: 0;
+}
+
+.tool {
+  border-bottom: 1px solid #ddd;
+  padding: 1rem 0;
+}
+
+.tool-photo {
+  width: 100%;
+  max-width: 12rem;
+  height: auto;
+}
+
+.tool-name {
+  margin: 0.5rem 0 0;
+}
+
+.availability.available {
+  color: #2f5d3a;
+  font-weight: bold;
+}
+
+.availability.unavailable {
+  color: #8a2b2b;
 }
 
 main {
@@ -55,4 +117,22 @@ main {
   background: #fdecee;
   color: #7a0016;
   padding: 0 1rem;
+}
+
+/* Phones: stack each search and filter control on its own full-width row. */
+@media (max-width: 30rem) {
+  .catalog-search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalog-search input,
+  .catalog-search select,
+  .catalog-search button {
+    width: 100%;
+  }
+
+  .tool-photo {
+    max-width: 100%;
+  }
 }

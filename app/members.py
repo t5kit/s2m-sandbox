@@ -24,7 +24,7 @@ DUPLICATE_EMAIL_ERROR = "A member with this email address already exists."
 
 
 def email_taken(email):
-    """True if a member already uses this email address, ignoring case (Q-019)."""
+    """True if a member already uses this email address, ignoring case (Q-020)."""
     row = get_db().execute(
         "SELECT 1 FROM members WHERE email = ? COLLATE NOCASE", (email,)
     ).fetchone()
