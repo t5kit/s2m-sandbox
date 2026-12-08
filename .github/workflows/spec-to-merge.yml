@@ -8,8 +8,8 @@
 # Required repository variables:
 #   S2M_BOT_APP_SLUG, S2M_REVIEWER_APP_SLUG        (the Apps' URL names)
 #
-# If you change labels.prefix in .spec-to-merge.yml, change "s2m:ready"
-# below too. Pin `uses:` and tools-ref to a release tag for stability.
+# If you change labels.prefix in .spec-to-merge.yml, change "s2m:ready" and
+# "s2m:in-review" below too. Pin `uses:` and tools-ref to a release tag for stability.
 name: spec-to-merge
 
 on:
@@ -33,45 +33,42 @@ permissions:
 jobs:
   normalize:
     if: contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-normalize.yml@feat/workflows
-    with:
-      tools-ref: feat/workflows
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-normalize.yml@main
     secrets: inherit
 
   plan:
     if: contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-plan.yml@feat/workflows
-    with:
-      tools-ref: feat/workflows
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-plan.yml@main
+    secrets: inherit
+
+  resolve:
+    if: >-
+      contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) ||
+      (github.event_name == 'issues' && github.event.label.name == 's2m:in-review')
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-resolve.yml@main
     secrets: inherit
 
   implement:
     if: github.event_name == 'issues' && github.event.label.name == 's2m:ready'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-implement.yml@feat/workflows
-    with:
-      tools-ref: feat/workflows
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-implement.yml@main
     secrets: inherit
 
   pr:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-pr.yml@feat/workflows
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-pr.yml@main
     with:
-      tools-ref: feat/workflows
       bot-app-slug: ${{ vars.S2M_BOT_APP_SLUG }}
       reviewer-app-slug: ${{ vars.S2M_REVIEWER_APP_SLUG }}
     secrets: inherit
 
   fix:
     if: github.event_name == 'pull_request_review'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-fix.yml@feat/workflows
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-fix.yml@main
     with:
-      tools-ref: feat/workflows
       reviewer-app-slug: ${{ vars.S2M_REVIEWER_APP_SLUG }}
     secrets: inherit
 
   close:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-close.yml@feat/workflows
-    with:
-      tools-ref: feat/workflows
+    uses: t5kit/spec-to-merge/.github/workflows/s2m-close.yml@main
     secrets: inherit
