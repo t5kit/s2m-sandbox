@@ -6,8 +6,16 @@ body {
 }
 
 header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
   padding: 0.75rem 1rem;
   background: #2f5d3a;
+}
+
+header nav a {
+  color: #fff;
 }
 
 header .site-name {
@@ -20,4 +28,31 @@ main {
   max-width: 60rem;
   margin: 0 auto;
   padding: 1rem;
+}
+
+.signup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 30rem;
+}
+
+.signup-form input,
+.signup-form textarea {
+  font: inherit;
+  padding: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.signup-form button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  align-self: flex-start;
+}
+
+.errors {
+  border: 1px solid #b00020;
+  background: #fdecee;
+  color: #7a0016;
+  padding: 0 1rem;
 }
