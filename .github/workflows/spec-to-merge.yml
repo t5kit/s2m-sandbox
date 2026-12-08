@@ -58,6 +58,7 @@ jobs:
     with:
       tools-ref: feat/workflows
       bot-app-slug: ${{ vars.S2M_BOT_APP_SLUG }}
+      reviewer-app-slug: ${{ vars.S2M_REVIEWER_APP_SLUG }}
     secrets: inherit
 
   fix:
