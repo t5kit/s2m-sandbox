@@ -4,8 +4,8 @@ tools as returned (REQ-018).
 Picking up a reserved tool within RESERVATION_HOLD of the reservation turns
 it into a loan for the member who reserved it (REQ-008). The loan is due
 LOAN_LENGTH after the pickup day (REQ-010, ASM-004). Returning the tool ends
-the loan and makes the tool available; U-016 (REQ-026) hooks into
-`return_tool` to hand it to the waiting list instead.
+the loan and makes the tool available, or reserves it for the first eligible
+member on its waiting list (REQ-026).
 
 Members see their current loans and due dates on the "My loans" page
 (REQ-010).
@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, g, render_template, request
 
 from .db import get_db
+from .handover import hand_over_tool
 from .reservations import RESERVATION_HOLD
 from .tools import AVAILABLE, BORROWED, RESERVED
 
@@ -82,7 +83,8 @@ def pick_up_tool(tool_id, now=None):
 
 
 def return_tool(tool_id, now=None):
-    """End the tool's current loan and make the tool available (REQ-018).
+    """End the tool's current loan and make the tool available (REQ-018), or
+    reserve it for the first eligible member on its waiting list (REQ-026).
 
     Returns True if a borrowed tool was returned, False otherwise.
     """
@@ -99,7 +101,7 @@ def return_tool(tool_id, now=None):
         "UPDATE loans SET returned_at = ? WHERE tool_id = ? AND returned_at IS NULL",
         (_utc_iso(now), tool_id),
     )
-    conn.commit()
+    hand_over_tool(tool_id, now)  # commits the return together with the hand-over
     return True
 
 

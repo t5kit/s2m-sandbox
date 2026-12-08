@@ -113,7 +113,8 @@ def reserve(tool_id):
 
 def expire_reservations(now=None):
     """End every reservation not picked up within RESERVATION_HOLD of being
-    made, and make its tool available again (REQ-008).
+    made, and make its tool available again (REQ-008), or reserve it for the
+    next eligible member on its waiting list (REQ-026).
 
     A reservation is still open while its tool is "reserved" and it is the
     tool's latest reservation; picking the tool up changes the tool's status,
@@ -132,13 +133,21 @@ def expire_reservations(now=None):
         " WHERE t.status = ?",
         (RESERVED,),
     ).fetchall()
+    # handover imports this module, so it is imported here, not at the top.
+    from .handover import hand_over_tool
+
     ended = 0
     for row in open_reservations:
         if datetime.fromisoformat(row["reserved_at"]) <= cutoff:
-            ended += conn.execute(
+            changed = conn.execute(
                 "UPDATE tools SET status = ? WHERE id = ? AND status = ?",
                 (AVAILABLE, row["tool_id"], RESERVED),
             ).rowcount
+            if changed:
+                ended += 1
+                # The tool goes to the next member on its waiting list, if
+                # any (REQ-026); hand_over_tool commits.
+                hand_over_tool(row["tool_id"], now)
     conn.commit()
     return ended
 
