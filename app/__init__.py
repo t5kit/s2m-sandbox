@@ -7,7 +7,7 @@ import os
 
 from flask import Flask, render_template
 
-from . import auth, db, members
+from . import auth, db, front_desk, members
 
 DATABASE_FILENAME = "library.sqlite3"
 
@@ -25,6 +25,7 @@ def create_app(test_config=None):
     db.init_app(app)
     app.register_blueprint(members.bp)
     app.register_blueprint(auth.bp)
+    app.register_blueprint(front_desk.bp)
     with app.app_context():
         db.init_db()
 
