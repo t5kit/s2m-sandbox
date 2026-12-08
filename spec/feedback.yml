@@ -13,5 +13,5 @@ feedback:
       acceptance criterion line runs into the third ("...or join the same
       list twice.- [ ] When the tool becomes available again..."), so the two
       criteria are parsed as one; please put them on separate lines.
-    status: open
-    response: ""
+    status: applied
+    response: "Split the hand-over criteria (3 to 5) into REQ-026, which now carries ASM-007 and Q-014, and put REQ-017's two remaining criteria on separate lines."
