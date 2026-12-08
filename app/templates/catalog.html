@@ -33,6 +33,15 @@
             {% endif %}
           {% else %}
             <p class="availability unavailable">Not available: {{ status_labels[tool.status] }}</p>
+            {% if current_account %}
+              {% if tool.id in waiting %}
+                <p class="waiting-status">You are on the waiting list</p>
+              {% else %}
+                <form class="wait-form" method="post" action="{{ url_for('waiting_list.join', tool_id=tool.id) }}">
+                  <button type="submit">Join waiting list</button>
+                </form>
+              {% endif %}
+            {% endif %}
           {% endif %}
         </li>
       {% endfor %}

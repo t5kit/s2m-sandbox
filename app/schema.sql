@@ -37,3 +37,14 @@ CREATE TABLE IF NOT EXISTS reservations (
     member_id INTEGER NOT NULL REFERENCES members (id),
     reserved_at TEXT NOT NULL
 );
+
+-- Waiting lists (REQ-017). One row per member waiting for a tool; a member
+-- is on a tool's list at most once. The list is ordered by `id` (the order
+-- of joining); U-016 hands the tool to the first member in line (REQ-026).
+CREATE TABLE IF NOT EXISTS waiting_list (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tool_id INTEGER NOT NULL REFERENCES tools (id),
+    member_id INTEGER NOT NULL REFERENCES members (id),
+    joined_at TEXT NOT NULL,
+    UNIQUE (tool_id, member_id)
+);
