@@ -33,6 +33,7 @@ def create_app(test_config=None):
     app.register_blueprint(tools.bp)
     app.register_blueprint(reservations.bp)
     app.register_blueprint(waiting_list.bp)
+    app.cli.add_command(reservations.expire_reservations_command)
 
     @app.get("/")
     def home():
