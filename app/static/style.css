@@ -37,8 +37,13 @@ header .site-name {
   text-decoration: none;
 }
 
-header nav a {
+header nav a,
+header nav .logged-in {
   color: #fff;
+}
+
+header nav .logout-form {
+  display: inline;
 }
 
 .catalog-search {
