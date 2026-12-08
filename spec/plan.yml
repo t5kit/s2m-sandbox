@@ -129,7 +129,9 @@ units:
       - A logged-in member can log out; after logging out, member-only pages require logging in again. (REQ-002)
     notes: >
       Use Flask's session. Provide a reusable "login required" check that
-      later units use for member-only pages.
+      later units use for member-only pages. Q-020 (open assumption, filed by
+      implementer): look up the email address ignoring case and surrounding
+      spaces, the same rule U-005 uses for the sign-up duplicate check.
     issue: 26
 
   - key: U-007
