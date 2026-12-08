@@ -1,11 +1,31 @@
+/* Layout is fluid so catalog pages fit a 360 CSS pixel wide phone screen
+   without horizontal scrolling (REQ-007, ASM-003). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  font-size: 1rem;
   line-height: 1.5;
   color: #222;
+  overflow-wrap: break-word;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
   padding: 0.75rem 1rem;
   background: #2f5d3a;
 }
@@ -16,22 +36,24 @@ header .site-name {
   text-decoration: none;
 }
 
-header nav {
-  display: inline;
-  margin-left: 1rem;
-}
-
 header nav a {
   color: #fff;
 }
 
-.catalog-search label {
-  margin-right: 0.25rem;
+.catalog-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
 }
 
 .catalog-search input,
-.catalog-search select {
-  margin-right: 0.75rem;
+.catalog-search select,
+.catalog-search button {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  font-size: 1rem;
 }
 
 .catalog {
@@ -45,6 +67,7 @@ header nav a {
 }
 
 .tool-photo {
+  width: 100%;
   max-width: 12rem;
   height: auto;
 }
@@ -66,4 +89,22 @@ main {
   max-width: 60rem;
   margin: 0 auto;
   padding: 1rem;
+}
+
+/* Phones: stack each search and filter control on its own full-width row. */
+@media (max-width: 30rem) {
+  .catalog-search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .catalog-search input,
+  .catalog-search select,
+  .catalog-search button {
+    width: 100%;
+  }
+
+  .tool-photo {
+    max-width: 100%;
+  }
 }
