@@ -24,6 +24,13 @@
           <p class="tool-category">Category: {{ tool.category }}</p>
           {% if tool.status == available %}
             <p class="availability available">Available now</p>
+            {% if current_account %}
+              <form class="reserve-form" method="post" action="{{ url_for('reservations.reserve', tool_id=tool.id) }}">
+                <button type="submit">Reserve</button>
+              </form>
+            {% else %}
+              <p class="reserve-login"><a href="{{ url_for('auth.login', next=url_for('tools.catalog')) }}">Log in to reserve</a></p>
+            {% endif %}
           {% else %}
             <p class="availability unavailable">Not available: {{ status_labels[tool.status] }}</p>
           {% endif %}

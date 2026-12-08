@@ -91,6 +91,18 @@ header nav .logout-form {
   color: #8a2b2b;
 }
 
+.reserve-form button {
+  min-height: 2.75rem;
+  font-size: 1rem;
+  padding: 0.5rem 1rem;
+}
+
+.notice {
+  border: 1px solid #2f5d3a;
+  background: #eef6ef;
+  padding: 0.5rem 1rem;
+}
+
 main {
   max-width: 60rem;
   margin: 0 auto;
