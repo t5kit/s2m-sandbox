@@ -28,3 +28,14 @@ CREATE TABLE IF NOT EXISTS tools (
         status IN ('available', 'reserved', 'borrowed', 'in_repair')
     )
 );
+
+-- Volunteer accounts (REQ-020). Q-017 (assumption): a volunteer account is
+-- separate from member accounts, with its own email address and password,
+-- and logs in on the same login page. Accounts are created by U-024.
+CREATE TABLE IF NOT EXISTS volunteers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

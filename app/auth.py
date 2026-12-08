@@ -1,7 +1,8 @@
-"""Member log-in and log-out (REQ-002), and the members-only page check.
+"""Log-in and log-out for members (REQ-002) and volunteers (REQ-020).
 
-The logged-in member's id is kept in Flask's session. Later units mark
-members-only pages with the `login_required` decorator.
+The logged-in member's id, or the logged-in volunteer's id, is kept in
+Flask's session. Later units mark members-only pages with the
+`login_required` decorator and front desk screens with `volunteer_required`.
 """
 
 import functools
@@ -31,6 +32,34 @@ def find_member_by_email(email):
     ).fetchone()
 
 
+def find_volunteer_by_email(email):
+    """Return the volunteer account with this email address, ignoring case, or None."""
+    return get_db().execute(
+        "SELECT * FROM volunteers WHERE email = ? COLLATE NOCASE", (email.strip(),)
+    ).fetchone()
+
+
+def volunteer_required(view):
+    """Front desk screens are for volunteers only (REQ-020).
+
+    Visitors who are not logged in get the login form instead of the page.
+    It is shown with status 200, like every public page (see the U-001 test
+    that requests every page). Logged-in members get 403.
+    """
+
+    @functools.wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.volunteer is not None:
+            return view(*args, **kwargs)
+        if g.member is not None:
+            return render_template("volunteers_only.html"), 403
+        return render_template(
+            "login.html", error=None, email="", next_url=request.path
+        )
+
+    return wrapped
+
+
 def login_required(view):
     """Send visitors who are not logged in to the login page first."""
 
@@ -43,11 +72,11 @@ def login_required(view):
     return wrapped
 
 
-def _safe_next(target):
+def _safe_next(target, default="home"):
     """Only follow `next` to a path on this site, never to another host."""
     if target and target.startswith("/") and not target.startswith(("//", "/\\")):
         return target
-    return url_for("home")
+    return url_for(default)
 
 
 @bp.before_app_request
@@ -58,13 +87,22 @@ def load_logged_in_member():
         g.member = get_db().execute(
             "SELECT * FROM members WHERE id = ?", (member_id,)
         ).fetchone()
+    volunteer_id = session.get("volunteer_id")
+    g.volunteer = None
+    if volunteer_id is not None:
+        g.volunteer = get_db().execute(
+            "SELECT * FROM volunteers WHERE id = ?", (volunteer_id,)
+        ).fetchone()
 
 
 @bp.app_context_processor
 def inject_current_account():
     # Not called "member": the U-001 check for JavaScript frameworks matches
     # "ember" in templates.
-    return {"current_account": g.get("member")}
+    return {
+        "current_account": g.get("member") or g.get("volunteer"),
+        "current_volunteer": g.get("volunteer"),
+    }
 
 
 @bp.route("/login",methods=["GET", "POST"])
@@ -81,6 +119,14 @@ def login():
             session.clear()
             session["member_id"] = member["id"]
             return redirect(_safe_next(next_url))
+        # Volunteers use the same login page with their own account (Q-017).
+        volunteer = find_volunteer_by_email(email) if email else None
+        if volunteer is not None and check_password_hash(
+            volunteer["password_hash"], password
+        ):
+            session.clear()
+            session["volunteer_id"] = volunteer["id"]
+            return redirect(_safe_next(next_url, default="front_desk.index"))
         error = LOGIN_ERROR
     return render_template(
         "login.html", error=error, email=email, next_url=next_url

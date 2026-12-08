@@ -11,6 +11,9 @@
     <a class="site-name" href="{{ url_for('home') }}">Maple Hollow Tool Library</a>
     <nav>
       <a href="{{ url_for('tools.catalog') }}">Catalog</a>
+      {% if current_volunteer %}
+        <a href="{{ url_for('front_desk.index') }}">Front desk</a>
+      {% endif %}
       {% if current_account %}
         <span class="logged-in">Logged in as {{ current_account["name"] }}</span>
         <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
