@@ -74,3 +74,12 @@ CREATE TABLE IF NOT EXISTS loans (
     due_date TEXT NOT NULL,
     returned_at TEXT
 );
+
+-- Loan extensions (REQ-011). A loan can be extended once: one row per
+-- extended loan. Extending moves `loans.due_date` 14 days later, so
+-- `loans.due_date` is always the current due date.
+CREATE TABLE IF NOT EXISTS loan_extensions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    loan_id INTEGER NOT NULL UNIQUE REFERENCES loans (id),
+    extended_at TEXT NOT NULL
+);
