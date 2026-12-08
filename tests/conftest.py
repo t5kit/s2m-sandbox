@@ -11,7 +11,9 @@ def db_path(tmp_path):
 @pytest.fixture
 def app(db_path):
     """An app using a temporary database file instead of the real one."""
-    return create_app({"TESTING": True, "DATABASE": db_path})
+    return create_app(
+        {"TESTING": True, "DATABASE": db_path, "SECRET_KEY": "test-only-key"}
+    )
 
 
 @pytest.fixture
