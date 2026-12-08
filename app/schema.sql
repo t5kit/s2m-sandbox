@@ -1,0 +1,3 @@
+-- Database schema. Every statement must be safe to run again
+-- (CREATE TABLE IF NOT EXISTS), because init_db runs at every app start.
+-- Later units add their tables here.
