@@ -10,6 +10,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from app.db import get_db
+from test_catalog import add_tool
 
 FRONT_DESK_HEADING = "<h1>Front desk</h1>"
 
@@ -104,6 +105,8 @@ def test_req020_volunteer_is_not_treated_as_a_member(app, client, volunteer):
 # screens.
 def test_req020_visitor_not_logged_in_is_refused_front_desk(client, volunteer):
     response = client.get("/front-desk")
+    # 200, like every public page (U-001 test), but with the login form.
+    assert response.status_code == 200
     body = response.get_data(as_text=True)
     assert FRONT_DESK_HEADING not in body
     # The visitor is asked to log in instead.
@@ -127,3 +130,15 @@ def test_req020_member_cannot_log_in_with_volunteer_password(client, member, vol
     response = _login(client, member["email"], volunteer["password"])
     assert response.status_code == 400
     assert FRONT_DESK_HEADING not in client.get("/front-desk").get_data(as_text=True)
+
+
+# REQ-020 / REQ-008: a volunteer account is not a member account, so a
+# logged-in volunteer is not offered the reserve form in the catalog.
+def test_req020_logged_in_volunteer_is_not_offered_reserve_in_catalog(app, client, volunteer):
+    tool_id = add_tool(app, "Hedge trimmer", "hedge.jpg", "Electric trimmer.", "Garden")
+    _login(client, volunteer["email"], volunteer["password"])
+    body = client.get("/catalog").get_data(as_text=True)
+    assert "Available now" in body
+    assert 'class="reserve-form"' not in body
+    assert f'action="/tools/{tool_id}/reserve"' not in body
+    assert "Log in to reserve" not in body

@@ -98,9 +98,11 @@ def load_logged_in_member():
 @bp.app_context_processor
 def inject_current_account():
     # Not called "member": the U-001 check for JavaScript frameworks matches
-    # "ember" in templates.
+    # "ember" in templates. `current_account` is whoever is logged in;
+    # `current_borrower` is only a logged-in member, who may reserve (REQ-008).
     return {
         "current_account": g.get("member") or g.get("volunteer"),
+        "current_borrower": g.get("member"),
         "current_volunteer": g.get("volunteer"),
     }
 
