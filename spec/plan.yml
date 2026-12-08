@@ -271,7 +271,9 @@ units:
       - A loan cannot be extended while another member is on the waiting list for that tool; the member sees a message saying why. (REQ-011, ASM-005)
     notes: >
       ASM-005 (Q-007, open assumption): anyone on the waiting list blocks the
-      extension.
+      extension. Q-021 (open assumption, filed by implementer): due dates use
+      the calendar day in the server's local time zone; reuse `due_date_for`
+      in `app/loans.py` rather than computing days separately.
     issue: 33
 
   - key: U-014
@@ -357,6 +359,9 @@ units:
       (Q-018, filed by issue-planner): run as a repeatable `flask` command, for
       example `flask send-reminders`, that never produces the same reminder
       twice. Produce emails the same way as U-016; delivery is U-018.
+      Q-021 (open assumption, filed by implementer): count "day D-3" in the
+      server's local time zone, the same way due dates are set in
+      `app/loans.py`.
     issue: 37
 
   - key: U-018
