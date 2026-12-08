@@ -97,3 +97,18 @@ CREATE TABLE IF NOT EXISTS loan_extensions (
     loan_id INTEGER NOT NULL UNIQUE REFERENCES loans (id),
     extended_at TEXT NOT NULL
 );
+
+-- Damage notes (REQ-019). A volunteer who marks a tool as returned damaged
+-- writes a note; the tool then has the status 'in_repair' until a volunteer
+-- marks it as repaired (ASM-008, Q-015), which sets `repaired_at`.
+-- `loan_id` is the loan that ended with the damaged return. `created_at`
+-- and `repaired_at` are ISO 8601 UTC timestamps.
+CREATE TABLE IF NOT EXISTS damage_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    tool_id INTEGER NOT NULL REFERENCES tools (id),
+    loan_id INTEGER REFERENCES loans (id),
+    volunteer_id INTEGER REFERENCES volunteers (id),
+    note TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    repaired_at TEXT
+);

@@ -27,6 +27,10 @@
         <li data-tool-id="{{ tool.id }}">
           {{ tool.name }}, borrowed by {{ tool.borrower_name }}, due {{ tool.due_date }}
           <form class="return-form" method="post" action="{{ url_for('front_desk.return_', tool_id=tool.id) }}">
+            <label><input type="checkbox" name="damaged" value="1"> Returned damaged</label>
+            <label>Damage note (needed if damaged)
+              <textarea name="damage_note" rows="2"></textarea>
+            </label>
             <button type="submit">Mark as returned</button>
           </form>
         </li>
@@ -34,5 +38,24 @@
     </ul>
   {% else %}
     <p>No tools are borrowed.</p>
+  {% endif %}
+
+  <h2>In repair</h2>
+  {% if in_repair %}
+    <ul class="desk-list in-repair-tools">
+      {% for tool in in_repair %}
+        <li data-tool-id="{{ tool.id }}">
+          {{ tool.name }}, in repair
+          {% if tool.note %}
+            <p class="damage-note">Damage note ({{ tool.created_at }}): {{ tool.note }}</p>
+          {% endif %}
+          <form class="repaired-form" method="post" action="{{ url_for('front_desk.repaired', tool_id=tool.id) }}">
+            <button type="submit">Mark as repaired</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No tools are in repair.</p>
   {% endif %}
 {% endblock %}

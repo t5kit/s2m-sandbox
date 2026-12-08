@@ -5,7 +5,8 @@ Picking up a reserved tool within RESERVATION_HOLD of the reservation turns
 it into a loan for the member who reserved it (REQ-008). The loan is due
 LOAN_LENGTH after the pickup day (REQ-010, ASM-004). Returning the tool ends
 the loan and makes the tool available, or reserves it for the first eligible
-member on its waiting list (REQ-026).
+member on its waiting list (REQ-026). A tool returned damaged gets a damage
+note and the status "in repair" instead (REQ-019).
 
 Members see their current loans and due dates on the "My loans" page
 (REQ-010), and can extend a loan once by EXTENSION_LENGTH while nobody else
@@ -19,7 +20,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from .db import get_db
 from .handover import hand_over_tool
 from .reservations import RESERVATION_HOLD
-from .tools import AVAILABLE, BORROWED, RESERVED
+from .tools import AVAILABLE, BORROWED, IN_REPAIR, RESERVED
 
 bp = Blueprint("loans", __name__)
 
@@ -108,17 +109,28 @@ def pick_up_tool(tool_id, now=None):
     return cur.lastrowid
 
 
-def return_tool(tool_id, now=None):
+def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
     """End the tool's current loan and make the tool available (REQ-018), or
     reserve it for the first eligible member on its waiting list (REQ-026).
 
+    If `damage_note` is given, the tool was returned damaged (REQ-019): the
+    note is recorded and the tool gets the status "in repair" instead, until
+    a volunteer marks it as repaired (`app.repairs.repair_tool`). A damaged
+    return needs a note that is not blank; ValueError otherwise.
+
     Returns True if a borrowed tool was returned, False otherwise.
     """
+    damaged = damage_note is not None
+    if damaged:
+        damage_note = damage_note.strip()
+        if not damage_note:
+            raise ValueError("A tool returned damaged needs a note.")
     now = now or datetime.now().astimezone()
     conn = get_db()
+    loan = current_loan(tool_id)
     changed = conn.execute(
         "UPDATE tools SET status = ? WHERE id = ? AND status = ?",
-        (AVAILABLE, tool_id, BORROWED),
+        (IN_REPAIR if damaged else AVAILABLE, tool_id, BORROWED),
     ).rowcount
     if not changed:
         conn.rollback()
@@ -127,6 +139,14 @@ def return_tool(tool_id, now=None):
         "UPDATE loans SET returned_at = ? WHERE tool_id = ? AND returned_at IS NULL",
         (_utc_iso(now), tool_id),
     )
+    if damaged:
+        conn.execute(
+            "INSERT INTO damage_notes (tool_id, loan_id, volunteer_id, note, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (tool_id, loan["id"] if loan else None, volunteer_id, damage_note, _utc_iso(now)),
+        )
+        conn.commit()
+        return True
     hand_over_tool(tool_id, now)  # commits the return together with the hand-over
     return True
 
