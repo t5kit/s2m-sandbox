@@ -1,8 +1,8 @@
 """Due-date reminder emails (REQ-015).
 
 For a loan due on day D, one reminder email is produced for the borrowing
-member on day D - REMINDER_DAYS_BEFORE (ASM-006, Q-012). Days are counted in
-the server's local time zone, the same way due dates are set in
+member on day D - REMINDER_DAYS_BEFORE, that is day D-2 (Q-012). Days are
+counted in the server's local time zone, the same way due dates are set in
 `app/loans.py` (assumption, Q-021). The job runs as `flask send-reminders`
 and is safe to run repeatedly (Q-018).
 """
@@ -15,8 +15,8 @@ from flask.cli import with_appcontext
 from .db import get_db
 from .emails import produce_email
 
-# How many days before the due date the reminder is produced (ASM-006, Q-012).
-REMINDER_DAYS_BEFORE = 3
+# How many days before the due date the reminder is produced (Q-012).
+REMINDER_DAYS_BEFORE = 2
 
 REMINDER_SUBJECT = "Reminder: {tool} is due back on {due_date}"
 REMINDER_BODY = (
@@ -76,6 +76,6 @@ def send_reminders(now=None):
 @click.command("send-reminders")
 @with_appcontext
 def send_reminders_command():
-    """Produce due-date reminder emails 3 days before loans are due (REQ-015, Q-018)."""
+    """Produce due-date reminder emails 2 days before loans are due (REQ-015, Q-012, Q-018)."""
     produced = send_reminders()
     click.echo(f"Produced {produced} reminder(s).")

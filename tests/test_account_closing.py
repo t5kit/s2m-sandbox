@@ -173,7 +173,7 @@ def test_req003_deletion_removes_past_loans_emails_and_other_rows(app, client, v
     tool_id = _borrow(app, member_id)
     with app.app_context():
         due = get_db().execute("SELECT due_date FROM loans").fetchone()[0]
-        reminder_day = datetime.fromisoformat(due) - timedelta(days=3)
+        reminder_day = datetime.fromisoformat(due) - timedelta(days=2)  # D-2 (Q-012)
         assert send_reminders(now=reminder_day.astimezone()) == 1
     _return_at_front_desk(app, tool_id)
     _login(client, MEMBER)
