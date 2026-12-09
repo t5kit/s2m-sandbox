@@ -29,8 +29,9 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
-    from . import loans, reminders, reservations, tools, waiting_list
+    from . import account_closing, loans, reminders, reservations, tools, waiting_list
 
+    app.register_blueprint(account_closing.bp)
     app.register_blueprint(tools.bp)
     app.register_blueprint(reservations.bp)
     app.register_blueprint(waiting_list.bp)

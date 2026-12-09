@@ -138,3 +138,13 @@ CREATE TABLE IF NOT EXISTS loan_reminders (
     email_id INTEGER NOT NULL REFERENCES emails (id),
     UNIQUE (loan_id, due_date)
 );
+
+-- Account closing requests (REQ-003, DEC-001). A member who asks to close
+-- their account while they still have a tool out keeps it until the last
+-- tool is returned; this row records the request until then. `requested_at`
+-- is an ISO 8601 UTC timestamp.
+CREATE TABLE IF NOT EXISTS account_closures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL UNIQUE REFERENCES members (id),
+    requested_at TEXT NOT NULL
+);

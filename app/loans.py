@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
+from .account_closing import delete_if_closing
 from .db import get_db
 from .handover import hand_over_tool
 from .reservations import RESERVATION_HOLD
@@ -146,8 +147,12 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
             (tool_id, loan["id"] if loan else None, volunteer_id, damage_note, _utc_iso(now)),
         )
         conn.commit()
-        return True
-    hand_over_tool(tool_id, now)  # commits the return together with the hand-over
+    else:
+        hand_over_tool(tool_id, now)  # commits the return together with the hand-over
+    if loan is not None:
+        # A member who asked to close their account is deleted right after
+        # their last tool is returned (REQ-003, DEC-001).
+        delete_if_closing(loan["member_id"], now)
     return True
 
 

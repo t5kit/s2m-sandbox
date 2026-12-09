@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Close my account · Maple Hollow Tool Library{% endblock %}
+{% block content %}
+  <h1>Close my account</h1>
+  {% if pending %}
+    <p class="closing-status">You asked to close your account. It will be closed
+    and your personal details deleted as soon as you have returned the
+    {{ tools_out }} tool(s) you still have on loan.</p>
+  {% else %}
+    <p>Closing your account deletes your name, email address, phone number and
+    home address, and cancels your reservations and waiting-list places.
+    This cannot be undone.</p>
+    {% if tools_out %}
+      <p>You still have {{ tools_out }} tool(s) on loan. Your account will be
+      closed right after you return them.</p>
+    {% endif %}
+    <form class="close-account-form" method="post" action="{{ url_for('account_closing.close_account') }}">
+      <button type="submit">Yes, close my account</button>
+    </form>
+  {% endif %}
+{% endblock %}
