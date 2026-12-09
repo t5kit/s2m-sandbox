@@ -28,5 +28,5 @@ feedback:
       It also says nearly the same as REQ-003's new sixth criterion. Please
       consider keeping this behavior only in REQ-003 and dropping it from
       REQ-013.
-    status: open
-    response: ""
+    status: applied
+    response: "Moved REQ-013's fifth criterion into REQ-003, folding its failed-refund wording into REQ-003's sixth criterion, and linked the two requirements."
