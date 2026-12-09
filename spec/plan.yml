@@ -415,7 +415,11 @@ units:
       Read the Stripe keys from settings, never from the repository. Confirm
       the payment with Stripe on the server before making the reservation,
       and record the payment reference on the reservation so U-020 can refund
-      it. Tests must not call Stripe; stub the Stripe calls.
+      it. Tests must not call Stripe; stub the Stripe calls. Q-025 (open
+      assumption, filed by implementer): the card payment is only authorised
+      and is captured once the reservation is made; if the reservation can no
+      longer be made, the authorisation is cancelled and nothing is charged
+      (`CAPTURE_METHOD` and `complete_deposit` in `app/deposits.py`).
     issue: 39
 
   - key: U-020
@@ -441,8 +445,10 @@ units:
       refund in both places through one function. Q-023 (open assumption,
       filed by issue-planner): if account closing (U-022) is already in
       place, a paid reservation cancelled by closing the account also gets
-      the full deposit back through the same function. Tests must not call
-      Stripe; stub the Stripe calls.
+      the full deposit back through the same function. Per Q-025 (open
+      assumption) only captured deposits exist on reservations, so refunds
+      always apply to a captured payment. Tests must not call Stripe; stub
+      the Stripe calls.
     issue: 40
 
   - key: U-021
