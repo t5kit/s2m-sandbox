@@ -18,6 +18,10 @@ The data lives in `app/library.sqlite3`. The app creates it on start, or you
 can create it with `flask init-db`. Set the `SECRET_KEY` environment variable
 before using features that need sessions.
 
+Power-tool deposits are paid through Stripe Checkout. Set the
+`STRIPE_SECRET_KEY` environment variable to the Stripe secret key; without
+it, power tools cannot be reserved.
+
 ## Scheduled jobs
 
 Run these regularly (for example from cron); each is safe to run repeatedly.
