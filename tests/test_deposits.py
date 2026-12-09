@@ -267,7 +267,7 @@ def test_req012_without_stripe_key_a_power_tool_cannot_be_reserved(db_path, clie
     assert _reservations(app) == []
 
 
-# Q-023 (assumption): a member is never charged for a reservation that could
+# Q-025 (assumption): a member is never charged for a reservation that could
 # not be made; the card authorisation is released instead.
 def test_req012_tool_taken_while_paying_is_not_charged(app, client, stripe):
     tool_id = _power_tool(app)

@@ -32,12 +32,18 @@ CREATE TABLE IF NOT EXISTS tools (
 -- Volunteer accounts (REQ-020). Q-017 (assumption): a volunteer account is
 -- separate from member accounts, with its own email address and password,
 -- and logs in on the same login page. Accounts are created by U-024.
+-- REQ-021 (DEC-008): the coordinator is a volunteer with `is_coordinator`
+-- set; a deactivated volunteer has `active` = 0 and can no longer log in.
+-- Databases created before these two columns existed get them from
+-- db.add_missing_columns().
 CREATE TABLE IF NOT EXISTS volunteers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_coordinator INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1
 );
 
 -- Reservations (REQ-008). `reserved_at` is when the reservation was made,

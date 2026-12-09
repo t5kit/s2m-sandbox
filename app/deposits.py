@@ -15,7 +15,7 @@ The flow:
    was authorised, reserves the tool and only then captures the payment.
    If the payment failed or was cancelled, no reservation is made.
 
-Q-023 (assumption): the card payment is authorised first and captured only
+Q-025 (assumption): the card payment is authorised first and captured only
 once the reservation is made. If the tool was reserved by someone else in
 the meantime, or the member reached the tool limit, the authorisation is
 cancelled, so the member is never charged for a reservation that was not
@@ -56,7 +56,7 @@ DEPOSIT_CATEGORY = "Power tools"
 # The deposit: 30 EUR for every power tool (DEC-004), in cents.
 DEPOSIT_AMOUNT_CENTS = 3000
 DEPOSIT_CURRENCY = "eur"
-# Q-023 (assumption): authorise, then capture once the reservation is made.
+# Q-025 (assumption): authorise, then capture once the reservation is made.
 CAPTURE_METHOD = "manual"
 
 # Deposit statuses.

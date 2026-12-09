@@ -28,4 +28,19 @@ Run these regularly (for example from cron); each is safe to run repeatedly.
 
 ```sh
 .venv/bin/flask expire-reservations   # end reservations not picked up within 2 days
+.venv/bin/flask send-emails           # deliver produced emails through SMTP
 ```
+
+`flask send-emails` reads the SMTP server from these environment variables
+(never put them in the repository):
+
+| Variable | Meaning |
+|---|---|
+| `SMTP_HOST` | SMTP server host name (required) |
+| `SMTP_PORT` | Port; default 587 for `starttls`, 465 for `ssl`, 25 for `none` |
+| `SMTP_USERNAME` | Login name; leave unset to send without logging in |
+| `SMTP_PASSWORD` | Login password |
+| `SMTP_SENDER` | Sender address of the emails (required) |
+| `SMTP_SECURITY` | `starttls` (default), `ssl` or `none` |
+
+Emails that could not be delivered are tried again on the next run.

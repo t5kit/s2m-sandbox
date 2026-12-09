@@ -33,9 +33,11 @@ def find_member_by_email(email):
 
 
 def find_volunteer_by_email(email):
-    """Return the volunteer account with this email address, ignoring case, or None."""
+    """Return the active volunteer account with this email address, ignoring
+    case, or None. Deactivated volunteers cannot log in (REQ-021)."""
     return get_db().execute(
-        "SELECT * FROM volunteers WHERE email = ? COLLATE NOCASE", (email.strip(),)
+        "SELECT * FROM volunteers WHERE email = ? COLLATE NOCASE AND active = 1",
+        (email.strip(),),
     ).fetchone()
 
 
@@ -53,6 +55,27 @@ def volunteer_required(view):
             return view(*args, **kwargs)
         if g.member is not None:
             return render_template("volunteers_only.html"), 403
+        return render_template(
+            "login.html", error=None, email="", next_url=request.path
+        )
+
+    return wrapped
+
+
+def coordinator_required(view):
+    """Screens for the coordinator only (REQ-021, DEC-008).
+
+    Visitors who are not logged in get the login form, like front desk
+    screens. Logged-in members and volunteers who are not the coordinator
+    get 403.
+    """
+
+    @functools.wraps(view)
+    def wrapped(*args, **kwargs):
+        if g.volunteer is not None and g.volunteer["is_coordinator"]:
+            return view(*args, **kwargs)
+        if g.member is not None or g.volunteer is not None:
+            return render_template("coordinator_only.html"), 403
         return render_template(
             "login.html", error=None, email="", next_url=request.path
         )
@@ -90,8 +113,9 @@ def load_logged_in_member():
     volunteer_id = session.get("volunteer_id")
     g.volunteer = None
     if volunteer_id is not None:
+        # A deactivated volunteer loses access at once (REQ-021).
         g.volunteer = get_db().execute(
-            "SELECT * FROM volunteers WHERE id = ?", (volunteer_id,)
+            "SELECT * FROM volunteers WHERE id = ? AND active = 1", (volunteer_id,)
         ).fetchone()
 
 
