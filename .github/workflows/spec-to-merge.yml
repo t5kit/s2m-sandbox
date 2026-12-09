@@ -39,7 +39,7 @@ permissions:
 
 jobs:
   s2m:
-    uses: t5kit/spec-to-merge/.github/workflows/s2m.yml@v0.1.0
+    uses: t5kit/spec-to-merge/.github/workflows/s2m.yml@main
     # with:
     #   label-prefix: "s2m:"
     secrets: inherit
