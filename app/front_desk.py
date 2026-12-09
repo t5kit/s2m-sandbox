@@ -189,7 +189,7 @@ def return_(tool_id):
         flash(CANNOT_RETURN_MESSAGE.format(name=tool["name"]))
         return redirect(url_for("front_desk.index"))
     if deposit is not None:
-        _flash_refund(reservation_id)
+        _flash_refund(deposit["id"])
     return redirect(url_for("front_desk.index"))
 
 
@@ -197,9 +197,9 @@ def _euros(cents):
     return f"{cents / 100:.2f} EUR"
 
 
-def _flash_refund(reservation_id):
+def _flash_refund(deposit_id):
     """Tell the volunteer what happened to the deposit (REQ-013, Q-026)."""
-    refund = deposit_refund(reservation_id)
+    refund = deposit_refund(deposit_id)
     if refund is None:
         return
     message = {

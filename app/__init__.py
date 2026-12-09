@@ -36,6 +36,7 @@ def create_app(test_config=None):
         db.init_db()
 
     from . import (
+        account_closing,
         deposits,
         loans,
         reminders,
@@ -45,6 +46,7 @@ def create_app(test_config=None):
         waiting_list,
     )
 
+    app.register_blueprint(account_closing.bp)
     app.register_blueprint(tools.bp)
     app.register_blueprint(deposits.bp)
     app.register_blueprint(volunteers.bp)

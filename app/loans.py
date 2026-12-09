@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
+from .account_closing import delete_if_closing
 from .db import get_db
 from .deposits import check_amount_to_keep, deposit_outstanding, paid_deposit, refund_deposit
 from .handover import hand_over_tool
@@ -167,6 +168,11 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None, kept_cen
         hand_over_tool(tool_id, now)  # commits the return together with the hand-over
     if deposit is not None:
         refund_deposit(loan["reservation_id"], kept_cents, now)
+    if loan is not None:
+        # A member who asked to close their account is deleted right after
+        # their last tool is returned (REQ-003, DEC-001). This comes after
+        # the refund, which needs the deposit's link to the reservation.
+        delete_if_closing(loan["member_id"], now)
     return True
 
 

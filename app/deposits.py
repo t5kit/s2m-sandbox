@@ -460,12 +460,12 @@ def paid_deposit(reservation_id):
     ).fetchone()
 
 
-def deposit_refund(reservation_id):
-    """Return the refund recorded for a reservation's deposit, or None."""
+def deposit_refund(deposit_id):
+    """Return the refund recorded for a deposit, or None. Looked up by the
+    deposit, not the reservation, because deleting an account removes the
+    deposit's link to the reservation (REQ-003, DEC-009)."""
     return get_db().execute(
-        "SELECT f.* FROM deposit_refunds f JOIN deposits d ON d.id = f.deposit_id"
-        " WHERE d.reservation_id = ?",
-        (reservation_id,),
+        "SELECT * FROM deposit_refunds WHERE deposit_id = ?", (deposit_id,)
     ).fetchone()
 
 

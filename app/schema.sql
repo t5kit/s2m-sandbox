@@ -152,11 +152,14 @@ CREATE TABLE IF NOT EXISTS emails (
 -- short-lived while the return from Stripe is handled. `payment_id` is the
 -- Stripe PaymentIntent id, which refunds (U-020) use. `amount_cents` and
 -- `currency` are what was charged (DEC-004). Times are ISO 8601 UTC.
+-- When the member's account is deleted, the row is kept with `member_id` and
+-- `reservation_id` set to NULL (REQ-003, DEC-009). Databases created while
+-- `member_id` was NOT NULL are rebuilt by db.allow_null_deposit_member().
 CREATE TABLE IF NOT EXISTS deposits (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     checkout_session_id TEXT NOT NULL UNIQUE,
     tool_id INTEGER NOT NULL REFERENCES tools (id),
-    member_id INTEGER NOT NULL REFERENCES members (id),
+    member_id INTEGER REFERENCES members (id),
     amount_cents INTEGER NOT NULL,
     currency TEXT NOT NULL,
     status TEXT NOT NULL CHECK (
@@ -196,4 +199,14 @@ CREATE TABLE IF NOT EXISTS loan_reminders (
     due_date TEXT NOT NULL,
     email_id INTEGER NOT NULL REFERENCES emails (id),
     UNIQUE (loan_id, due_date)
+);
+
+-- Account closing requests (REQ-003, DEC-001). A member who asks to close
+-- their account while they still have a tool out keeps it until the last
+-- tool is returned; this row records the request until then. `requested_at`
+-- is an ISO 8601 UTC timestamp.
+CREATE TABLE IF NOT EXISTS account_closures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    member_id INTEGER NOT NULL UNIQUE REFERENCES members (id),
+    requested_at TEXT NOT NULL
 );
