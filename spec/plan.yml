@@ -365,118 +365,208 @@ units:
     issue: 37
 
   - key: U-018
-    title: Produced emails are delivered to members through the chosen email service
+    title: Produced emails are delivered to members through an SMTP server set in settings
     status: planned
     requirements: [REQ-016]
     parent: null
     depends_on: [U-016, U-017]
     blocked_by: []
     summary: >
-      Delivers the reminder and waiting-list emails produced by the app to
-      each member's email address through the email service decided in
-      Q-013.
+      Sends the reminder and waiting-list emails produced by the app to each
+      member's email address through a plain SMTP server whose host, port,
+      login, password and sender address come from settings.
     acceptance_criteria:
-      - Reminder and waiting-list emails are delivered to the member's email address through the service decided in Q-013. (REQ-016)
-    notes: "Held by Q-013 (email service). Keep service settings and credentials out of the repository."
+      - Reminder and waiting-list emails are sent via SMTP to the member's email address. (REQ-016)
+      - The SMTP host, port, login, password and sender address are read from settings; changing them requires no code change. (REQ-016)
+      - No SMTP credentials are stored in the source code or the repository. (REQ-016)
+      - With the settings pointing to a test SMTP server, a reminder and a waiting-list notification are received by that server, addressed to the member. (REQ-016)
+    notes: >
+      DEC-007: plain SMTP. Python's standard `smtplib` is enough; no email
+      service SDK is needed. Read the settings from the environment or an
+      untracked config file. Tests can use a local fake SMTP server.
+      Waiting-list emails for power tools carry the Stripe payment link from
+      U-021 if it is in place; this unit only delivers what was produced.
     issue: 38
 
   - key: U-019
-    title: Members pay a deposit online when reserving a power tool
+    title: Members pay a 30 EUR deposit by card through Stripe when reserving a power tool
     status: planned
     requirements: [REQ-012]
     parent: null
     depends_on: [U-007]
     blocked_by: []
     summary: >
-      Requires an online deposit payment through the chosen payment service
-      before a power-tool reservation is made.
+      Requires a 30 EUR card payment through Stripe before a reservation of a
+      tool in the Power tools category is made; other categories reserve as
+      before.
     acceptance_criteria:
-      - Reserving a tool in the Power tools category requires paying the deposit online. (REQ-012)
+      - Reserving a tool in the Power tools category requires paying the deposit online by card through Stripe. (REQ-012)
+      - The deposit charged is 30 EUR for every tool in the Power tools category. (REQ-012)
       - If the deposit payment fails or is cancelled, no reservation is made and the tool stays available. (REQ-012)
       - Reserving tools in other categories requires no deposit. (REQ-012)
-    notes: "Held by Q-008 (payment service) and Q-009 (deposit amount)."
+    notes: >
+      DEC-003 (Stripe) and DEC-004 (one fixed 30 EUR amount; tools store no
+      deposit amount). Add the Stripe Python library to `requirements.txt`.
+      Read the Stripe keys from settings, never from the repository. Confirm
+      the payment with Stripe on the server before making the reservation,
+      and record the payment reference on the reservation so U-020 can refund
+      it. Tests must not call Stripe; stub the Stripe calls.
     issue: 39
 
   - key: U-020
-    title: Power-tool deposits are refunded on undamaged return
+    title: Power-tool deposits are refunded through Stripe on return or lapse, minus what a volunteer keeps for damage
     status: planned
     requirements: [REQ-013]
     parent: null
     depends_on: [U-014, U-019]
     blocked_by: []
     summary: >
-      Refunds the deposit when a volunteer marks a power tool returned
-      undamaged, and handles deposits for damaged returns and lapsed
-      reservations as decided in Q-010.
+      Refunds the 30 EUR deposit through Stripe when a power tool is returned
+      undamaged or its reservation lapses, and on a damaged return asks the
+      volunteer how much to keep and refunds the rest.
     acceptance_criteria:
-      - When a volunteer marks a power tool as returned undamaged, the member's deposit is refunded. (REQ-013)
-      - Deposits for damaged returns and lapsed reservations are handled as decided in Q-010. (REQ-013)
-    notes: "Held by Q-008 (payment service) and Q-010 (damaged and lapsed deposits)."
+      - When a volunteer marks a power tool as returned undamaged, the member's deposit is refunded through Stripe. (REQ-013)
+      - When a volunteer marks a power tool as returned damaged, they must enter the amount of the deposit to keep, between 0 and the full deposit amount; any other amount is refused. (REQ-013)
+      - After a damaged return, the deposit minus the amount kept is refunded through Stripe; if the volunteer keeps the full deposit, no refund is made. (REQ-013)
+      - When a reservation for a power tool lapses without pickup, the member's full deposit is refunded through Stripe. (REQ-013)
+    notes: >
+      DEC-003 and DEC-005. Refund to the payment recorded by U-019. The
+      amount-to-keep field goes on U-014's damaged-return form. Lapses happen
+      in the lapse job (U-008) and in the waiting-list hand-over (U-016);
+      refund in both places through one function. Q-023 (open assumption,
+      filed by issue-planner): if account closing (U-022) is already in
+      place, a paid reservation cancelled by closing the account also gets
+      the full deposit back through the same function. Tests must not call
+      Stripe; stub the Stripe calls.
     issue: 40
 
   - key: U-021
-    title: Deposits are collected for power-tool reservations made from the waiting list
+    title: Power-tool reservations from the waiting list hold only if the deposit is paid by link within 2 days
     status: planned
     requirements: [REQ-014]
     parent: null
     depends_on: [U-016, U-019]
     blocked_by: []
     summary: >
-      Collects the deposit for a power tool that is reserved for a member
-      automatically from the waiting list, in the way decided in Q-011.
+      Puts a Stripe payment link for the 30 EUR deposit in the waiting-list
+      email for power tools, blocks pickup until it is paid, and passes the
+      reservation on if it is not paid within the 2-day hold.
     acceptance_criteria:
-      - The deposit for a power-tool reservation made from the waiting list is collected as decided in Q-011. (REQ-014)
-    notes: "Held by Q-008 (payment service) and Q-011 (how waiting-list deposits are collected)."
+      - When a power tool is reserved for a member from the waiting list, the notification email for that member contains a link to pay the 30 EUR deposit online by card through Stripe. (REQ-014)
+      - If the member pays the deposit through the link within 2 days of the reservation being made, the reservation is kept and the tool can be picked up for it within those 2 days. (REQ-014)
+      - Until the deposit is paid, the tool cannot be marked as picked up for that reservation. (REQ-014)
+      - If the deposit is not paid within 2 days of the reservation being made, the reservation ends and the tool is reserved for the next member on the waiting list, who gets the email; if the list is empty, the tool becomes available. (REQ-014)
+      - The payment link of a reservation that has ended can no longer be used to pay. (REQ-014)
+    notes: >
+      DEC-006. Reuse U-016's hand-over and U-019's Stripe payment and
+      confirmation code. Tests must not call Stripe; stub the Stripe calls.
     issue: 41
 
   - key: U-022
-    title: Member personal data is kept and removed according to the retention policy
+    title: Members can close their account, and their personal data is deleted once no tool is out
     status: planned
     requirements: [REQ-003]
     parent: null
-    depends_on: [U-005]
+    depends_on: [U-016]
     blocked_by: []
     summary: >
-      Implements the retention policy for member name, email address, phone
-      number and home address once Q-001 decides it.
+      Adds a confirmed "Close my account" action for logged-in members that
+      deletes the account and personal data at once, or right after the last
+      tool the member has out is returned. Data is never deleted
+      automatically otherwise.
     acceptance_criteria:
-      - Member personal data is kept and removed according to the policy decided in Q-001. (REQ-003)
-    notes: "Held by Q-001 (retention policy)."
+      - Member personal data (name, email address, phone number, home address) is not deleted automatically, however long the member goes without a loan. (REQ-003)
+      - A member with no tool out who asks to close their account has their account and personal data deleted at once; afterwards their email address and password no longer log anyone in, and their name, email address, phone number and home address are no longer stored. (REQ-003, ASM-009)
+      - A member who asks to close their account while they have a tool out keeps their account until the tool is returned. (REQ-003, ASM-009)
+      - When the front desk marks the last tool such a member has out as returned, that member's account and personal data are deleted right away. (REQ-003)
+    notes: >
+      DEC-001. ASM-009 (Q-022, open assumption): the member closes the
+      account with a "Close my account" action that asks for confirmation;
+      their open reservations and waiting-list places are cancelled when the
+      account is deleted. A cancelled reservation frees the tool like any
+      other, so it goes to the next member on its waiting list (U-016) or
+      becomes available. Q-023 (open assumption, filed by issue-planner): if
+      deposits (U-019, U-020) are already in place, a paid power-tool
+      reservation cancelled this way gets the full deposit refunded, as for a
+      lapse. Hook the delayed deletion into the return action (U-011).
     issue: 42
 
   - key: U-023
-    title: The website supports the first-pickup proof-of-address check
+    title: The first pickup is refused until a volunteer marks the member's address as verified
     status: planned
     requirements: [REQ-004]
     parent: null
     depends_on: [U-011]
     blocked_by: []
     summary: >
-      Supports the front desk's proof-of-address check at a member's first
-      pickup in the way decided in Q-002.
+      Adds an "address verified" flag and its date to each member, lets a
+      volunteer tick it on the pickup screen, and refuses a pickup for a
+      member whose flag is unset.
     acceptance_criteria:
-      - The website supports the first-pickup proof-of-address check as decided in Q-002. (REQ-004)
-    notes: >
-      Held by Q-002. If Q-002 is answered with option 3 (the check stays on
-      paper), this unit may be cancelled by a later planning run.
+      - Each member has an "address verified" flag, unset when the member signs up, and a verification date that is empty until the flag is set. (REQ-004)
+      - On the pickup screen, a logged-in volunteer can tick "address verified" for a member whose flag is unset; the flag is then set and the verification date is set to the current date. (REQ-004)
+      - When a volunteer tries to mark a tool as picked up for a member whose "address verified" flag is unset, the pickup is refused, the tool stays reserved, no loan starts, and the screen says the address must be verified first. (REQ-004)
+      - Once the flag is set, the volunteer can mark the tool as picked up for that member, and later pickups by the same member are not refused for this reason. (REQ-004)
+      - The website stores no copy or details of the proof-of-address document, only the flag and its date. (REQ-004)
+      - Members and visitors who are not volunteers cannot set the "address verified" flag. (REQ-004)
+    notes: "DEC-002. Extends the pickup action from U-011."
     issue: 43
 
   - key: U-024
-    title: Only the coordinator can create volunteer accounts
+    title: The coordinator is created from the command line and only the coordinator can create volunteer accounts
     status: planned
     requirements: [REQ-021]
     parent: null
     depends_on: [U-010]
     blocked_by: []
     summary: >
-      Sets up the coordinator account and a screen where the coordinator,
-      and nobody else, creates volunteer accounts.
+      Adds the coordinator flag on volunteer accounts, a create-coordinator
+      command line command, and a screen where the coordinator, and nobody
+      else, creates volunteer accounts.
     acceptance_criteria:
       - The coordinator can create a volunteer account. (REQ-021)
       - A volunteer who is not the coordinator cannot create volunteer accounts. (REQ-021)
       - Members and visitors cannot create volunteer accounts. (REQ-021)
-      - The coordinator account is set up as decided in Q-016. (REQ-021)
-    notes: "Held by Q-016 (coordinator account and role)."
+      - Running the create-coordinator command on the command line creates a volunteer account with the coordinator flag set, which can log in and reach the front desk screens. (REQ-021)
+      - No web page creates a coordinator account or sets the coordinator flag, except the hand-over described in REQ-021. (REQ-021)
+    notes: >
+      DEC-008. Make the command a `flask` command line command, like the
+      jobs in Q-018. Deactivating volunteers is U-025 and handing over the
+      role is U-026.
     issue: 44
+
+  - key: U-025
+    title: The coordinator can deactivate volunteer accounts
+    status: planned
+    requirements: [REQ-021]
+    parent: null
+    depends_on: [U-024]
+    blocked_by: []
+    summary: >
+      Adds a deactivate action for the coordinator on volunteer accounts;
+      deactivated volunteers can no longer log in or reach the front desk.
+    acceptance_criteria:
+      - The coordinator can deactivate a volunteer account; a deactivated volunteer can no longer log in or reach the front desk screens. (REQ-021)
+      - A volunteer who is not the coordinator, a member or a visitor cannot deactivate volunteer accounts. (REQ-021)
+    notes: "DEC-008."
+    issue: 75
+
+  - key: U-026
+    title: The coordinator can hand the coordinator role to another volunteer
+    status: planned
+    requirements: [REQ-021]
+    parent: null
+    depends_on: [U-024]
+    blocked_by: []
+    summary: >
+      Adds a hand-over action that moves the coordinator flag from the
+      current coordinator to another active volunteer.
+    acceptance_criteria:
+      - The coordinator can hand the role to another active volunteer; afterwards that volunteer has the coordinator flag, and the previous coordinator no longer has it but remains a volunteer. (REQ-021)
+      - A volunteer who is not the coordinator cannot hand over or take the coordinator role. (REQ-021)
+    notes: >
+      DEC-008. If U-025 is already merged, only active volunteers can be
+      chosen; otherwise every volunteer counts as active.
+    issue: 76
 
 unplanned: []

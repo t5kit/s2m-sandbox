@@ -4,7 +4,7 @@ Reminder emails (REQ-015) are produced into the `emails` table and
 waiting-list notifications (REQ-026) into the `outbox` table. `deliver_emails`
 sends every email in both tables that has not been sent yet to its
 `to_address` and sets `sent_at`. It runs as `flask send-emails` and is safe to
-run repeatedly (assumption, Q-023): an email that could not be delivered keeps
+run repeatedly (assumption, Q-024): an email that could not be delivered keeps
 `sent_at` NULL and is tried again on the next run.
 
 The SMTP connection details come from settings (environment variables, see
@@ -30,7 +30,7 @@ SECURITY_SSL = "ssl"
 SECURITY_NONE = "none"
 SECURITY_MODES = (SECURITY_STARTTLS, SECURITY_SSL, SECURITY_NONE)
 
-# Default connection security when SMTP_SECURITY is not set (assumption, Q-023).
+# Default connection security when SMTP_SECURITY is not set (assumption, Q-024).
 DEFAULT_SECURITY = SECURITY_STARTTLS
 DEFAULT_PORTS = {SECURITY_STARTTLS: 587, SECURITY_SSL: 465, SECURITY_NONE: 25}
 
@@ -159,7 +159,7 @@ def deliver_emails(now=None):
 @click.command("send-emails")
 @with_appcontext
 def send_emails_command():
-    """Deliver produced emails through the SMTP server (REQ-016, Q-023)."""
+    """Deliver produced emails through the SMTP server (REQ-016, Q-024)."""
     try:
         delivered = deliver_emails()
     except MailNotConfigured as exc:
