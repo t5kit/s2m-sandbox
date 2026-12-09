@@ -510,7 +510,10 @@ units:
       reservation cancelled this way gets the full deposit refunded, as for a
       lapse, through `refund_deposit` in `app/deposits.py`, which already
       handles a failed refund as Q-026 (open assumption) describes. Hook the
-      delayed deletion into the return action (U-011).
+      delayed deletion into the return action (U-011). Q-029 (open blocker,
+      filed by implementer): what happens to the member's `deposits` and
+      `deposit_refunds` rows when the account is deleted is not decided yet;
+      wait for its answer before finishing this unit.
     issue: 42
 
   - key: U-023
