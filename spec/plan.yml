@@ -485,35 +485,41 @@ units:
   - key: U-022
     title: Members can close their account, and their personal data is deleted once no tool is out
     status: planned
-    requirements: [REQ-003]
+    requirements: [REQ-003, REQ-013]
     parent: null
-    depends_on: [U-016]
+    depends_on: [U-016, U-020]
     blocked_by: []
     summary: >
       Adds a confirmed "Close my account" action for logged-in members that
       deletes the account and personal data at once, or right after the last
-      tool the member has out is returned. Data is never deleted
-      automatically otherwise.
+      tool the member has out is returned, keeping the member's deposit and
+      refund records without their link to the member or reservation. Data
+      is never deleted automatically otherwise.
     acceptance_criteria:
       - Member personal data (name, email address, phone number, home address) is not deleted automatically, however long the member goes without a loan. (REQ-003)
       - A member with no tool out who asks to close their account has their account and personal data deleted at once; afterwards their email address and password no longer log anyone in, and their name, email address, phone number and home address are no longer stored. (REQ-003, ASM-009)
       - A member who asks to close their account while they have a tool out keeps their account until the tool is returned. (REQ-003, ASM-009)
       - When the front desk marks the last tool such a member has out as returned, that member's account and personal data are deleted right away. (REQ-003)
+      - A member who has paid one or more deposits can close their account; the deletion is not refused or left incomplete because of their deposit or refund records. (REQ-003)
+      - After the account is deleted, each of the member's deposit and refund records still exists with its amount, dates, Stripe payment id and refund outcome, and no longer points to the member or to a reservation. (REQ-003)
+      - When a member's account is deleted, their deposit and refund records, including any failed refund, are kept with the amount, dates, Stripe payment id and refund outcome, but without the link to the member or the reservation. (REQ-013)
     notes: >
       DEC-001. ASM-009 (Q-022, open assumption): the member closes the
       account with a "Close my account" action that asks for confirmation;
       their open reservations and waiting-list places are cancelled when the
       account is deleted. A cancelled reservation frees the tool like any
       other, so it goes to the next member on its waiting list (U-016) or
-      becomes available. Q-023 (open assumption, filed by issue-planner): if
-      deposits (U-019, U-020) are already in place, a paid power-tool
-      reservation cancelled this way gets the full deposit refunded, as for a
-      lapse, through `refund_deposit` in `app/deposits.py`, which already
-      handles a failed refund as Q-026 (open assumption) describes. Hook the
-      delayed deletion into the return action (U-011). Q-029 (open blocker,
-      filed by implementer): what happens to the member's `deposits` and
-      `deposit_refunds` rows when the account is deleted is not decided yet;
-      wait for its answer before finishing this unit.
+      becomes available. Q-023 (open assumption, filed by issue-planner): a
+      paid power-tool reservation cancelled this way gets the full deposit
+      refunded, as for a lapse, through `refund_deposit` in
+      `app/deposits.py`, which already handles a failed refund as Q-026
+      (open assumption) describes. Hook the delayed deletion into the return
+      action (U-011). DEC-009 (Q-029, answered): the member's `deposits` and
+      `deposit_refunds` rows are kept when the account is deleted, with the
+      member and reservation links removed (the schema must allow those
+      links to be empty); the amount, dates, Stripe payment id and refund
+      outcome stay. The REQ-013 criterion is covered here because it is
+      about account deletion; the refund behavior itself is U-020.
     issue: 42
 
   - key: U-023
