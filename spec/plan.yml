@@ -475,6 +475,11 @@ units:
     notes: >
       DEC-006. Reuse U-016's hand-over and U-019's Stripe payment and
       confirmation code. Tests must not call Stripe; stub the Stripe calls.
+      Q-027 (open assumption, filed by implementer): the link in the email
+      points to this website (built from the `SITE_URL` setting by
+      `deposit_link` in `app/deposits.py`); the logged-in member who holds
+      the reservation gets a fresh Stripe Checkout each time it is used,
+      and an ended reservation refuses to open one.
     issue: 41
 
   - key: U-022
