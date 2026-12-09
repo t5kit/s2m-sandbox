@@ -10,7 +10,7 @@
 | Catalog | The public list of all tools with photo, description, category and availability. | inbox/tool-library-overview.md, Catalog |
 | Category | One of Garden, Power tools, Hand tools, Ladders, Cleaning, Other. | inbox/tool-library-overview.md, Catalog |
 | Available | A tool that is not reserved, borrowed or in repair, and can be reserved. | inbox/tool-library-overview.md, Catalog; Borrowing |
-| Reservation | A hold on an available tool for a member, kept for 2 days until pickup. | inbox/tool-library-overview.md, Borrowing |
+| Reservation | A hold on an available tool for a member, kept for 3 days until pickup. | inbox/tool-library-overview.md, Borrowing |
 | Loan | The period a member has a tool, starting at pickup; 14 days, extendable once by 14 days. | inbox/meeting-notes-2026-11.md, Loan length |
 | Deposit | Money paid online when reserving a power tool, returned when the tool comes back undamaged. | inbox/tool-library-overview.md, Borrowing |
 | Waiting list | An ordered list of members waiting for an unavailable tool; the first in line gets it reserved when it comes back. | inbox/meeting-notes-2026-11.md, Waiting list |
