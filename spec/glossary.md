@@ -8,7 +8,7 @@
 | Treasurer | The committee role that will choose the payment service. | inbox/tool-library-overview.md, Borrowing |
 | Front desk | The library's counter where tools are picked up and returned, and where proof of address is checked. | inbox/tool-library-overview.md, Members; Front desk |
 | Catalog | The public list of all tools with photo, description, category and availability. | inbox/tool-library-overview.md, Catalog |
-| Category | One of Garden, Power tools, Hand tools, Ladders, Other. | inbox/tool-library-overview.md, Catalog |
+| Category | One of Garden, Power tools, Hand tools, Ladders, Cleaning, Other. | inbox/tool-library-overview.md, Catalog |
 | Available | A tool that is not reserved, borrowed or in repair, and can be reserved. | inbox/tool-library-overview.md, Catalog; Borrowing |
 | Reservation | A hold on an available tool for a member, kept for 2 days until pickup. | inbox/tool-library-overview.md, Borrowing |
 | Loan | The period a member has a tool, starting at pickup; 14 days, extendable once by 14 days. | inbox/meeting-notes-2026-11.md, Loan length |
