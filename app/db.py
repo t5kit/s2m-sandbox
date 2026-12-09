@@ -22,14 +22,30 @@ def close_db(exc=None):
         conn.close()
 
 
+# Columns added to a table after it was first created. CREATE TABLE IF NOT
+# EXISTS does not change an existing table, so init_db adds these to older
+# databases. Each definition must match the column in schema.sql.
+ADDED_COLUMNS = {
+    "members": {
+        "address_verified": "INTEGER NOT NULL DEFAULT 0",  # REQ-004
+        "address_verified_on": "TEXT",  # REQ-004
+    },
+}
+
+
 def init_db():
-    """Create any missing tables. Safe to run more than once.
+    """Create any missing tables and columns. Safe to run more than once.
 
     Later units add their tables to schema.sql using CREATE TABLE IF NOT EXISTS.
     """
     conn = get_db()
     with current_app.open_resource("schema.sql") as f:
         conn.executescript(f.read().decode("utf-8"))
+    for table, columns in ADDED_COLUMNS.items():
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, definition in columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
     conn.commit()
 
 

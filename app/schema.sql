@@ -3,6 +3,10 @@
 -- Later units add their tables here.
 
 -- Members (REQ-001). Email addresses are unique, ignoring case (Q-020).
+-- `address_verified` and `address_verified_on` (an ISO 8601 date) record the
+-- front desk's proof-of-address check (REQ-004, DEC-002); nothing about the
+-- proof document itself is stored. init_db adds these two columns to
+-- databases created before them (see ADDED_COLUMNS in app/db.py).
 CREATE TABLE IF NOT EXISTS members (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -10,7 +14,9 @@ CREATE TABLE IF NOT EXISTS members (
     phone TEXT NOT NULL,
     home_address TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    address_verified INTEGER NOT NULL DEFAULT 0,
+    address_verified_on TEXT
 );
 
 -- Tools in the catalog (REQ-005). Tools are loaded outside the website
