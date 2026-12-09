@@ -4,7 +4,8 @@ Reserving changes the tool's status from available to reserved and records
 when the reservation was made. Reservations that are not picked up within
 RESERVATION_HOLD end, and the tool becomes available again (U-008).
 A member can have at most MAX_TOOLS_PER_MEMBER tools reserved or borrowed
-at the same time (REQ-009).
+at the same time (REQ-009). Power tools are reserved only once the member
+has paid the deposit online (REQ-012, app/deposits.py).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,7 @@ from flask import Blueprint, abort, flash, g, redirect, url_for
 from flask.cli import with_appcontext
 
 from .db import get_db
+from .deposits import UNAVAILABLE_SERVICE_MESSAGE, PaymentError, needs_deposit, start_deposit
 from .tools import AVAILABLE, RESERVED
 
 bp = Blueprint("reservations", __name__)
@@ -98,12 +100,24 @@ def reserve(tool_id):
         # Visitors who are not logged in cannot reserve (REQ-008). After
         # logging in they come back to the catalog.
         return redirect(url_for("auth.login", next=url_for("tools.catalog")))
-    tool = get_db().execute("SELECT id, name FROM tools WHERE id = ?", (tool_id,)).fetchone()
+    tool = get_db().execute(
+        "SELECT id, name, category, status FROM tools WHERE id = ?", (tool_id,)
+    ).fetchone()
     if tool is None:
         abort(404)
     count = tools_held_count(g.member["id"])
     if count >= MAX_TOOLS_PER_MEMBER:
         flash(LIMIT_MESSAGE.format(name=tool["name"], limit=MAX_TOOLS_PER_MEMBER, count=count))
+    elif needs_deposit(tool):
+        # Power tools are reserved only after the deposit is paid online
+        # (REQ-012); the tool stays available until then.
+        if tool["status"] != AVAILABLE:
+            flash(NOT_AVAILABLE_MESSAGE.format(name=tool["name"]))
+        else:
+            try:
+                return redirect(start_deposit(tool, g.member["id"]), code=303)
+            except PaymentError:
+                flash(UNAVAILABLE_SERVICE_MESSAGE.format(name=tool["name"]))
     elif reserve_tool(tool_id, g.member["id"]) is None:
         flash(NOT_AVAILABLE_MESSAGE.format(name=tool["name"]))
     else:

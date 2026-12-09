@@ -127,6 +127,29 @@ CREATE TABLE IF NOT EXISTS emails (
     sent_at TEXT
 );
 
+-- Deposits for power-tool reservations (REQ-012), paid by card through
+-- Stripe Checkout (DEC-003). One row per checkout opened. `status` is
+-- 'pending' while the member is on Stripe's page, then 'paid' (payment
+-- captured, `reservation_id` set), 'cancelled' or 'failed'; 'processing' is
+-- short-lived while the return from Stripe is handled. `payment_id` is the
+-- Stripe PaymentIntent id, which refunds (U-020) use. `amount_cents` and
+-- `currency` are what was charged (DEC-004). Times are ISO 8601 UTC.
+CREATE TABLE IF NOT EXISTS deposits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    checkout_session_id TEXT NOT NULL UNIQUE,
+    tool_id INTEGER NOT NULL REFERENCES tools (id),
+    member_id INTEGER NOT NULL REFERENCES members (id),
+    amount_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (
+        status IN ('pending', 'processing', 'paid', 'cancelled', 'failed')
+    ),
+    payment_id TEXT,
+    reservation_id INTEGER REFERENCES reservations (id),
+    created_at TEXT NOT NULL,
+    paid_at TEXT
+);
+
 -- Due-date reminders already produced (REQ-015): at most one per loan and
 -- due date, so running the reminder job again never produces the same
 -- reminder twice (Q-018). An extended loan has a new due date and gets its

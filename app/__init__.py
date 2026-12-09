@@ -16,6 +16,8 @@ def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY"),
+        # Stripe secret key for power-tool deposits (REQ-012, DEC-003).
+        STRIPE_SECRET_KEY=os.environ.get("STRIPE_SECRET_KEY"),
         # One SQLite database file next to the app (REQ-023).
         DATABASE=os.path.join(app.root_path, DATABASE_FILENAME),
     )
@@ -29,9 +31,10 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
-    from . import loans, reminders, reservations, tools, waiting_list
+    from . import deposits, loans, reminders, reservations, tools, waiting_list
 
     app.register_blueprint(tools.bp)
+    app.register_blueprint(deposits.bp)
     app.register_blueprint(reservations.bp)
     app.register_blueprint(waiting_list.bp)
     app.register_blueprint(loans.bp)

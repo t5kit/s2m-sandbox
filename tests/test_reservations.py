@@ -111,7 +111,9 @@ def test_req008_tool_that_is_not_available_cannot_be_reserved(app, logged_in, st
 
 
 def test_req008_a_reserved_tool_cannot_be_reserved_again_by_another_member(app, client):
-    tool_id = add_tool(app, "Cordless drill", "drill.jpg", "18 V drill.", "Power tools")
+    # Not a power tool: those are reserved only after paying a deposit
+    # (REQ-012), which tests/test_deposits.py covers.
+    tool_id = add_tool(app, "Pipe wrench", "wrench.jpg", "14 inch wrench.", "Hand tools")
     _sign_up_and_log_in(client, MEMBER)
     client.post(f"/tools/{tool_id}/reserve")
     client.post("/logout")

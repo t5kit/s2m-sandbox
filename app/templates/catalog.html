@@ -26,7 +26,11 @@
             <p class="availability available">Available now</p>
             {% if current_borrower %}
               <form class="reserve-form" method="post" action="{{ url_for('reservations.reserve', tool_id=tool.id) }}">
-                <button type="submit">Reserve</button>
+                {% if tool.category == deposit_category %}
+                  <button type="submit">Reserve and pay {{ deposit }} deposit</button>
+                {% else %}
+                  <button type="submit">Reserve</button>
+                {% endif %}
               </form>
             {% elif not current_account %}
               <p class="reserve-login"><a href="{{ url_for('auth.login', next=url_for('tools.catalog')) }}">Log in to reserve</a></p>
