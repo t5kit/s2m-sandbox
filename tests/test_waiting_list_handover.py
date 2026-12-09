@@ -1,7 +1,7 @@
 """Tests for U-016: a tool that becomes available is reserved for the first
 member on its waiting list (REQ-026).
 
-ASM-007 (Q-014, assumption): the waiting-list reservation is held 2 days
+ASM-007 (Q-014, assumption): the waiting-list reservation is held 3 days
 like any reservation and then passes to the next member; a member already at
 the 3-tool limit is skipped and stays on the list. A notification email is
 "produced" when it is recorded in the outbox (real delivery is U-018).
@@ -113,7 +113,7 @@ def test_req026_returned_tool_is_reserved_for_first_member_on_list_with_email(ap
     assert emails[0]["to_address"] == "ben@example.org"
     assert "Hedge trimmer" in emails[0]["subject"]
     assert "reserved for you" in emails[0]["body"]
-    assert "2 days" in emails[0]["body"]
+    assert "3 days" in emails[0]["body"]
     assert _emails(app, members["second"]) == []
 
 
@@ -180,9 +180,9 @@ def test_req026_hand_over_tool_can_be_called_for_any_tool_that_became_available(
     assert len(_emails(app, members["first"])) == 1
 
 
-# REQ-026, ASM-007: If that reservation is not picked up within 2 days, the
-# tool is reserved for the next member on the list, who gets the email; if
-# the list is empty, the tool becomes available.
+# REQ-026, ASM-007 (U-029): If that reservation is not picked up within 3
+# days, the tool is reserved for the next member on the list, who gets the
+# email; if the list is empty, the tool becomes available.
 def test_req026_lapsed_waiting_list_reservation_passes_to_next_member(app, members):
     tool_id = _borrowed_tool(app, members["borrower"])
     _join(app, tool_id, members["first"])
@@ -190,11 +190,12 @@ def test_req026_lapsed_waiting_list_reservation_passes_to_next_member(app, membe
     returned_at = T0 + timedelta(days=5)
     _return(app, tool_id, returned_at)
 
-    # Still held for the first member just before 2 days have passed.
-    assert _expire(app, returned_at + timedelta(days=2) - timedelta(seconds=1)) == 0
+    # Still held for the first member after 2 days and just before 3 days.
+    assert _expire(app, returned_at + timedelta(days=2)) == 0
+    assert _expire(app, returned_at + timedelta(days=3) - timedelta(seconds=1)) == 0
     assert _reserved_by(app, tool_id) == members["first"]
 
-    assert _expire(app, returned_at + timedelta(days=2)) == 1
+    assert _expire(app, returned_at + timedelta(days=3)) == 1
 
     assert _status(app, tool_id) == "reserved"
     assert _reserved_by(app, tool_id) == members["second"]
@@ -214,12 +215,13 @@ def test_req026_lapsed_waiting_list_reservation_with_empty_list_makes_tool_avail
     returned_at = T0 + timedelta(days=5)
     _return(app, tool_id, returned_at)
 
-    assert _expire(app, returned_at + timedelta(days=2)) == 1
+    assert _expire(app, returned_at + timedelta(days=3) - timedelta(seconds=1)) == 0
+    assert _expire(app, returned_at + timedelta(days=3)) == 1
 
     assert _status(app, tool_id) == "available"
     assert len(_emails(app, members["first"])) == 1
     # Running the job again changes nothing (Q-018).
-    assert _expire(app, returned_at + timedelta(days=3)) == 0
+    assert _expire(app, returned_at + timedelta(days=4)) == 0
     assert _status(app, tool_id) == "available"
 
 
@@ -229,7 +231,7 @@ def test_req026_lapsed_ordinary_reservation_goes_to_waiting_list(app, members):
         assert reserve_tool(tool_id, members["borrower"], now=T0) is not None
     _join(app, tool_id, members["first"])
 
-    assert _expire(app, T0 + timedelta(days=2)) == 1
+    assert _expire(app, T0 + timedelta(days=3)) == 1
 
     assert _reserved_by(app, tool_id) == members["first"]
     assert _status(app, tool_id) == "reserved"

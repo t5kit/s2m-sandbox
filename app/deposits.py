@@ -37,8 +37,8 @@ cannot be picked up until the deposit is paid (`deposit_outstanding`).
 
 Q-027 (assumption): the link in the email points to this website, which
 asks the member to log in and then opens a fresh Stripe Checkout session,
-because a Checkout session expires after at most 24 hours, before the 2-day
-hold is over. The website's address comes from the SITE_URL setting.
+because a Checkout session expires after at most 24 hours, before the
+reservation hold (RESERVATION_HOLD, 3 days) is over. The website's address comes from the SITE_URL setting.
 
 The Stripe secret key is read from the STRIPE_SECRET_KEY environment
 variable. Tests replace the gateway with the PAYMENT_GATEWAY setting.
@@ -105,11 +105,11 @@ HOLD_PAID_MESSAGE = (
 )
 HOLD_FAILED_MESSAGE = (
     "The deposit payment did not go through. {name} stays reserved for you"
-    " until its 2 days are over; you can try again with the link in your email."
+    " until its {days} days are over; you can try again with the link in your email."
 )
 HOLD_CANCELLED_MESSAGE = (
     "The deposit payment was cancelled. {name} stays reserved for you until"
-    " its 2 days are over; you can pay with the link in your email."
+    " its {days} days are over; you can pay with the link in your email."
 )
 HOLD_ENDED_MESSAGE = (
     "Your reservation of {name} has ended, so its deposit can no longer be paid."
@@ -561,13 +561,16 @@ def paid():
     if g.member is None:
         return _login_form()
     deposit = _members_deposit()
-    from .reservations import MAX_TOOLS_PER_MEMBER
+    from .reservations import MAX_TOOLS_PER_MEMBER, RESERVATION_HOLD
 
     message = complete_deposit(deposit)
     if message is not None:
         flash(
             message.format(
-                name=deposit["tool_name"], amount=deposit_label(), limit=MAX_TOOLS_PER_MEMBER
+                name=deposit["tool_name"],
+                amount=deposit_label(),
+                limit=MAX_TOOLS_PER_MEMBER,
+                days=RESERVATION_HOLD.days,
             )
         )
     return redirect(url_for("tools.catalog"))
@@ -614,6 +617,8 @@ def cancelled():
     ).rowcount
     conn.commit()
     if changed:
+        from .reservations import RESERVATION_HOLD
+
         message = HOLD_CANCELLED_MESSAGE if deposit["reservation_id"] else CANCELLED_MESSAGE
-        flash(message.format(name=deposit["tool_name"]))
+        flash(message.format(name=deposit["tool_name"], days=RESERVATION_HOLD.days))
     return redirect(url_for("tools.catalog"))

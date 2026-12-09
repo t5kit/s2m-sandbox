@@ -145,7 +145,8 @@ def test_req009_member_can_reserve_again_after_a_loan_is_returned(app, client, m
 
 
 def test_req009_member_can_reserve_again_after_a_reservation_ends(app, client, member_id):
-    three_days_ago = datetime.now(timezone.utc) - timedelta(days=3)
+    # Made just over the 3-day hold ago (REQ-008, U-029).
+    three_days_ago = datetime.now(timezone.utc) - timedelta(days=3, minutes=1)
     old = _reserved(app, member_id, at=three_days_ago)
     _borrowed(app, member_id)
     _borrowed(app, member_id)
