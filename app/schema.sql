@@ -168,6 +168,24 @@ CREATE TABLE IF NOT EXISTS deposits (
     paid_at TEXT
 );
 
+-- Deposit refunds (REQ-013, DEC-005): at most one per deposit. `kept_cents`
+-- is what a volunteer kept for damage (0 unless returned damaged) and
+-- `refunded_cents` the rest, sent back through Stripe. `status` is
+-- 'refunded' (`refund_id` is Stripe's refund id), 'kept' (the whole deposit
+-- was kept, nothing to refund), 'failed' (Stripe could not refund, Q-026) or
+-- 'processing' while the refund is being made. Times are ISO 8601 UTC.
+CREATE TABLE IF NOT EXISTS deposit_refunds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    deposit_id INTEGER NOT NULL UNIQUE REFERENCES deposits (id),
+    kept_cents INTEGER NOT NULL,
+    refunded_cents INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (
+        status IN ('processing', 'refunded', 'kept', 'failed')
+    ),
+    refund_id TEXT,
+    created_at TEXT NOT NULL
+);
+
 -- Due-date reminders already produced (REQ-015): at most one per loan and
 -- due date, so running the reminder job again never produces the same
 -- reminder twice (Q-018). An extended loan has a new due date and gets its

@@ -18,7 +18,7 @@ def create_app(test_config=None):
         SECRET_KEY=os.environ.get("SECRET_KEY"),
         # Stripe secret key for power-tool deposits (REQ-012, DEC-003).
         STRIPE_SECRET_KEY=os.environ.get("STRIPE_SECRET_KEY"),
-        # Address of the website, for links in emails (REQ-014, Q-026).
+        # Address of the website, for links in emails (REQ-014, Q-027).
         SITE_URL=os.environ.get("SITE_URL", "http://127.0.0.1:5000"),
         # One SQLite database file next to the app (REQ-023).
         DATABASE=os.path.join(app.root_path, DATABASE_FILENAME),

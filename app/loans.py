@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .db import get_db
-from .deposits import deposit_outstanding
+from .deposits import check_amount_to_keep, deposit_outstanding, paid_deposit, refund_deposit
 from .handover import hand_over_tool
 from .reservations import RESERVATION_HOLD
 from .tools import AVAILABLE, BORROWED, IN_REPAIR, RESERVED
@@ -114,7 +114,7 @@ def pick_up_tool(tool_id, now=None):
     return cur.lastrowid
 
 
-def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
+def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None, kept_cents=None):
     """End the tool's current loan and make the tool available (REQ-018), or
     reserve it for the first eligible member on its waiting list (REQ-026).
 
@@ -122,6 +122,11 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
     note is recorded and the tool gets the status "in repair" instead, until
     a volunteer marks it as repaired (`app.repairs.repair_tool`). A damaged
     return needs a note that is not blank; ValueError otherwise.
+
+    If the loan's reservation has a paid deposit, it is refunded through
+    Stripe (REQ-013): in full on an undamaged return; on a damaged return
+    minus `kept_cents`, which must then be given and be between 0 and the
+    deposit (ValueError otherwise, and nothing is changed).
 
     Returns True if a borrowed tool was returned, False otherwise.
     """
@@ -133,6 +138,13 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
     now = now or datetime.now().astimezone()
     conn = get_db()
     loan = current_loan(tool_id)
+    deposit = paid_deposit(loan["reservation_id"]) if loan else None
+    if not damaged:
+        kept_cents = 0
+    elif deposit is not None:
+        if kept_cents is None:
+            raise ValueError("A damaged return of a tool with a deposit needs the amount to keep.")
+        check_amount_to_keep(kept_cents, deposit["amount_cents"])
     changed = conn.execute(
         "UPDATE tools SET status = ? WHERE id = ? AND status = ?",
         (IN_REPAIR if damaged else AVAILABLE, tool_id, BORROWED),
@@ -151,8 +163,10 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
             (tool_id, loan["id"] if loan else None, volunteer_id, damage_note, _utc_iso(now)),
         )
         conn.commit()
-        return True
-    hand_over_tool(tool_id, now)  # commits the return together with the hand-over
+    else:
+        hand_over_tool(tool_id, now)  # commits the return together with the hand-over
+    if deposit is not None:
+        refund_deposit(loan["reservation_id"], kept_cents, now)
     return True
 
 
@@ -184,12 +198,14 @@ def reserved_tools():
 
 
 def borrowed_tools():
-    """Return the borrowed tools with the borrower's name and the due date,
-    for the front desk."""
+    """Return the borrowed tools with the borrower's name, the due date and
+    the paid deposit in cents (NULL if none, REQ-013), for the front desk."""
     return get_db().execute(
-        "SELECT t.id, t.name, m.name AS borrower_name, l.due_date FROM tools t"
+        "SELECT t.id, t.name, m.name AS borrower_name, l.due_date,"
+        " d.amount_cents AS deposit_cents FROM tools t"
         " JOIN loans l ON l.tool_id = t.id AND l.returned_at IS NULL"
         " JOIN members m ON m.id = l.member_id"
+        " LEFT JOIN deposits d ON d.reservation_id = l.reservation_id AND d.status = 'paid'"
         " WHERE t.status = ? ORDER BY t.name COLLATE NOCASE, t.id",
         (BORROWED,),
     ).fetchall()

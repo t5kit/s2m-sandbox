@@ -2,7 +2,7 @@
 the deposit is paid by link within 2 days (REQ-014, DEC-006).
 
 Stripe (DEC-003) is replaced by FakeStripe through the PAYMENT_GATEWAY
-setting, so no network is used. Q-026 (assumption): the link in the email
+setting, so no network is used. Q-027 (assumption): the link in the email
 points to the website, which opens a Stripe Checkout for the deposit.
 """
 

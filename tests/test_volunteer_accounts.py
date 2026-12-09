@@ -282,6 +282,42 @@ def test_req021_volunteer_who_is_not_coordinator_cannot_deactivate(app, client, 
     assert _volunteer_row(app, NEW_VOLUNTEER["email"])["active"] == 1
 
 
+def test_req021_coordinator_page_offers_deactivate_and_shows_deactivated(app, client, coordinator, volunteer_id):
+    """U-025: the coordinator deactivates from the volunteer accounts screen."""
+    _login(client, coordinator)
+    action = f'action="/front-desk/volunteers/{volunteer_id}/deactivate"'
+    body = client.get("/front-desk/volunteers").get_data(as_text=True)
+    assert action in body
+
+    client.post(f"/front-desk/volunteers/{volunteer_id}/deactivate")
+    body = client.get("/front-desk/volunteers").get_data(as_text=True)
+    assert action not in body
+    assert "Vera Oak (vera@example.org)" in body
+    assert ", deactivated" in body
+
+
+def test_req021_deactivated_volunteer_cannot_post_front_desk_actions(app, coordinator, volunteer_id):
+    """U-025: a deactivated volunteer's session no longer counts as a volunteer."""
+    volunteer_client = app.test_client()
+    _login(volunteer_client, VOLUNTEER)
+    coordinator_client = app.test_client()
+    _login(coordinator_client, coordinator)
+    coordinator_client.post(f"/front-desk/volunteers/{volunteer_id}/deactivate")
+
+    response = volunteer_client.post("/front-desk/tools/1/pick-up")
+    assert response.status_code == 200
+    assert 'type="password"' in response.get_data(as_text=True)  # asked to log in
+
+
+def test_req021_visitor_cannot_deactivate(app, client, coordinator, volunteer_id):
+    """U-025: a visitor who is not logged in gets the login form, nothing changes."""
+    response = client.post(f"/front-desk/volunteers/{volunteer_id}/deactivate")
+    body = response.get_data(as_text=True)
+    assert 'type="password"' in body
+    assert "is deactivated" not in body
+    assert _volunteer_row(app, VOLUNTEER["email"])["active"] == 1
+
+
 def test_req021_member_and_visitor_cannot_deactivate(app, client, member, volunteer_id):
     client.post(f"/front-desk/volunteers/{volunteer_id}/deactivate")
     _login(client, member)
