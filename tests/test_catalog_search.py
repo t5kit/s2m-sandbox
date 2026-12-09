@@ -17,6 +17,7 @@ TOOLS = [
     ("Claw hammer", "Hand tools"),
     ("DRILL bit set", "Hand tools"),
     ("Step ladder", "Ladders"),
+    ("Pressure washer", "Cleaning"),
     ("Wheelbarrow", "Other"),
 ]
 
@@ -120,6 +121,7 @@ def test_req006_search_matching_nothing_shows_empty_result_with_message(client, 
         ("Power tools", {"Cordless drill", "Hammer drill"}),
         ("Hand tools", {"Claw hammer", "DRILL bit set"}),
         ("Ladders", {"Step ladder"}),
+        ("Cleaning", {"Pressure washer"}),  # U-027
         ("Other", {"Wheelbarrow"}),
     ],
 )
@@ -135,7 +137,7 @@ def test_req006_category_filter_offers_all_and_every_category(client):
     assert form.form is not None
     assert form.form.get("method", "get").lower() == "get"
     assert [o.get("value") for o in form.options] == [
-        "", "Garden", "Power tools", "Hand tools", "Ladders", "Other"
+        "", "Garden", "Power tools", "Hand tools", "Ladders", "Cleaning", "Other"
     ]
 
 

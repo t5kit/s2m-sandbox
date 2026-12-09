@@ -311,7 +311,7 @@ def test_req012_member_logged_out_on_return_logs_in_first(app, client, stripe):
 
 
 # REQ-012: Reserving tools in other categories requires no deposit.
-@pytest.mark.parametrize("category", ["Garden", "Hand tools", "Ladders", "Other"])
+@pytest.mark.parametrize("category", ["Garden", "Hand tools", "Ladders", "Cleaning", "Other"])
 def test_req012_other_categories_are_reserved_without_a_deposit(app, logged_in, stripe, category):
     tool_id = add_tool(app, "Thing", "thing.jpg", "A tool.", category)
 

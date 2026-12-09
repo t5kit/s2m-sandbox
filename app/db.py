@@ -33,6 +33,7 @@ def init_db():
     add_missing_columns(conn)
     conn.commit()
     allow_null_deposit_member(conn)
+    allow_all_tool_categories(conn)
 
 
 # Columns added to existing tables after the table was first created.
@@ -72,18 +73,42 @@ def allow_null_deposit_member(conn):
     columns = {row[1]: row for row in conn.execute("PRAGMA table_info(deposits)")}
     if not columns["member_id"][3]:  # notnull flag
         return
+    rebuild_table(conn, "deposits")
+
+
+def allow_all_tool_categories(conn):
+    """Let `tools.category` take every value in CATEGORIES in databases
+    created before a category was added, such as Cleaning (REQ-005).
+
+    SQLite cannot change a CHECK constraint in place, so the table is rebuilt
+    with the definition from schema.sql, keeping every row and id.
+    """
+    from .tools import CATEGORIES
+
+    (sql,) = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'tools'"
+    ).fetchone()
+    if all(f"'{category}'" in sql for category in CATEGORIES):
+        return
+    rebuild_table(conn, "tools")
+
+
+def rebuild_table(conn, table):
+    """Recreate `table` with its definition from schema.sql, copying every
+    row (with its id) from the old table."""
+    columns = [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]
     with current_app.open_resource("schema.sql") as f:
         schema = f.read().decode("utf-8")
-    start = schema.index("CREATE TABLE IF NOT EXISTS deposits (")
+    start = schema.index(f"CREATE TABLE IF NOT EXISTS {table} (")
     create = schema[start : schema.index(");", start) + 2]
     names = ", ".join(columns)
     conn.executescript(
         "PRAGMA foreign_keys = OFF;"
         "BEGIN;"
-        + create.replace("IF NOT EXISTS deposits", "deposits_rebuilt")
-        + f"INSERT INTO deposits_rebuilt ({names}) SELECT {names} FROM deposits;"
-        "DROP TABLE deposits;"
-        "ALTER TABLE deposits_rebuilt RENAME TO deposits;"
+        + create.replace(f"IF NOT EXISTS {table}", f"{table}_rebuilt")
+        + f"INSERT INTO {table}_rebuilt ({names}) SELECT {names} FROM {table};"
+        f"DROP TABLE {table};"
+        f"ALTER TABLE {table}_rebuilt RENAME TO {table};"
         "COMMIT;"
         "PRAGMA foreign_keys = ON;"
     )

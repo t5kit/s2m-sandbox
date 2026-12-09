@@ -5,7 +5,7 @@ from flask import Blueprint, g, render_template, request
 from .db import get_db
 
 # Every tool has exactly one of these categories (REQ-005).
-CATEGORIES = ("Garden", "Power tools", "Hand tools", "Ladders", "Other")
+CATEGORIES = ("Garden", "Power tools", "Hand tools", "Ladders", "Cleaning", "Other")
 
 # Tool statuses. Only "available" tools are shown as available (REQ-005).
 AVAILABLE = "available"
