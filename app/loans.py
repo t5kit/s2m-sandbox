@@ -161,10 +161,12 @@ def current_loan(tool_id):
 
 
 def reserved_tools():
-    """Return the reserved tools with the name of the member who reserved
-    each one, for the front desk."""
+    """Return the reserved tools with the id and name of the member who
+    reserved each one, and whether that member's address is verified
+    (REQ-004), for the front desk."""
     return get_db().execute(
-        "SELECT t.id, t.name, m.name AS borrower_name FROM tools t"
+        "SELECT t.id, t.name, m.id AS borrower_id, m.name AS borrower_name,"
+        " m.address_verified FROM tools t"
         " JOIN reservations r"
         "   ON r.id = (SELECT MAX(id) FROM reservations WHERE tool_id = t.id)"
         " JOIN members m ON m.id = r.member_id"

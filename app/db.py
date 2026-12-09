@@ -23,7 +23,7 @@ def close_db(exc=None):
 
 
 def init_db():
-    """Create any missing tables. Safe to run more than once.
+    """Create any missing tables and columns. Safe to run more than once.
 
     Later units add their tables to schema.sql using CREATE TABLE IF NOT EXISTS.
     """
@@ -36,8 +36,13 @@ def init_db():
 
 # Columns added to existing tables after the table was first created.
 # CREATE TABLE IF NOT EXISTS does not change a table that already exists,
-# so these are added with ALTER TABLE when missing.
+# so these are added with ALTER TABLE when missing. Each definition must
+# match the column in schema.sql.
 ADDED_COLUMNS = {
+    "members": {
+        "address_verified": "INTEGER NOT NULL DEFAULT 0",  # REQ-004
+        "address_verified_on": "TEXT",  # REQ-004
+    },
     "volunteers": {
         "is_coordinator": "INTEGER NOT NULL DEFAULT 0",
         "active": "INTEGER NOT NULL DEFAULT 1",
