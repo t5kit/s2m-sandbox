@@ -628,4 +628,29 @@ units:
       REQ-012).
     issue: 106
 
+  - key: U-028
+    title: The due-date reminder email is produced 2 days before each loan is due
+    status: planned
+    requirements: [REQ-015]
+    parent: null
+    follow_up_of: U-017
+    depends_on: []
+    blocked_by: []
+    summary: >
+      The reminder job built in U-017 produces the due-date reminder 3 days
+      before a loan is due. It must now produce exactly one reminder 2 days
+      before the due date, and follow an extension made before that day.
+    acceptance_criteria:
+      - For a loan due on day D, one reminder email is produced for the borrowing member on day D-2, and no other reminder is produced for that due date. (REQ-015)
+      - If the loan is extended before day D-2, the reminder follows the new due date. (REQ-015)
+    notes: >
+      Q-012 (answered): one reminder, 2 days before the due date. In
+      `app/reminders.py`, change `REMINDER_DAYS_BEFORE` from 3 to 2 and update
+      the comments and the `send-reminders` command help that mention 3 days
+      or ASM-006. The `loan_reminders` table already prevents a second
+      reminder for the same loan and due date. Update `tests/test_reminders.py`
+      so it expects the reminder on day D-2 and none on day D-3. Days are
+      still counted in the server's local time zone (Q-021).
+    issue: 111
+
 unplanned: []
