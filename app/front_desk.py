@@ -4,7 +4,9 @@ Volunteers mark reserved tools as picked up and borrowed tools as returned
 here (REQ-018). A member's first pickup is refused until a volunteer ticks
 "address verified" for them on this screen (REQ-004, DEC-002). A tool
 returned damaged gets a note and stays in repair
-until a volunteer marks it as repaired (REQ-019). Later units add their screens to this blueprint and mark
+until a volunteer marks it as repaired (REQ-019); for a power tool the
+volunteer also enters how much of the deposit to keep, and the rest is
+refunded (REQ-013). Later units add their screens to this blueprint and mark
 them with `volunteer_required`.
 """
 
@@ -12,7 +14,15 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from .auth import volunteer_required
 from .db import get_db
-from .loans import borrowed_tools, pick_up_tool, reserved_tools, return_tool
+from .deposits import (
+    KEPT_IN_FULL,
+    REFUNDED,
+    check_amount_to_keep,
+    deposit_refund,
+    paid_deposit,
+    parse_amount_to_keep,
+)
+from .loans import borrowed_tools, current_loan, pick_up_tool, reserved_tools, return_tool
 from .members import address_verified, verify_address
 from .repairs import in_repair_tools, repair_tool
 
@@ -38,6 +48,16 @@ REPAIRED_TO_WAITING_LIST_MESSAGE = (
     "{name} is repaired and now reserved for {member}, from its waiting list."
 )
 CANNOT_REPAIR_MESSAGE = "{name} is not in repair, so it cannot be marked as repaired."
+AMOUNT_TO_KEEP_REFUSED_MESSAGE = (
+    "{name} was not marked as returned: enter the amount of the deposit to keep,"
+    " between 0 and {deposit}."
+)
+DEPOSIT_REFUNDED_MESSAGE = "The deposit was refunded through Stripe: {refunded} (kept {kept})."
+DEPOSIT_KEPT_MESSAGE = "The whole deposit of {kept} was kept, so nothing was refunded."
+DEPOSIT_REFUND_FAILED_MESSAGE = (
+    "The deposit refund of {refunded} could not be made through Stripe."
+    " Please refund it from the Stripe dashboard."
+)
 
 
 def _tool_or_404(tool_id):
@@ -121,13 +141,33 @@ def return_(tool_id):
     tool = _tool_or_404(tool_id)
     damaged = request.form.get("damaged") is not None
     note = request.form.get("damage_note", "").strip()
+    loan = current_loan(tool_id)
+    reservation_id = loan["reservation_id"] if loan else None
+    deposit = paid_deposit(reservation_id)
+    kept_cents = None
+    if damaged and deposit is not None:
+        # REQ-013: the volunteer enters how much of the deposit to keep.
+        try:
+            kept_cents = parse_amount_to_keep(request.form.get("deposit_kept"))
+            check_amount_to_keep(kept_cents, deposit["amount_cents"])
+        except ValueError:
+            flash(
+                AMOUNT_TO_KEEP_REFUSED_MESSAGE.format(
+                    name=tool["name"], deposit=_euros(deposit["amount_cents"])
+                )
+            )
+            return redirect(url_for("front_desk.index"))
     if damaged and not note:
         flash(DAMAGE_NOTE_REQUIRED_MESSAGE.format(name=tool["name"]))
+        return redirect(url_for("front_desk.index"))
     elif damaged:
-        if return_tool(tool_id, damage_note=note, volunteer_id=g.volunteer["id"]):
+        if return_tool(
+            tool_id, damage_note=note, volunteer_id=g.volunteer["id"], kept_cents=kept_cents
+        ):
             flash(RETURNED_DAMAGED_MESSAGE.format(name=tool["name"]))
         else:
             flash(CANNOT_RETURN_MESSAGE.format(name=tool["name"]))
+            return redirect(url_for("front_desk.index"))
     elif return_tool(tool_id):
         holder = _reserved_for(tool_id)
         if holder is None:
@@ -136,7 +176,30 @@ def return_(tool_id):
             flash(RETURNED_TO_WAITING_LIST_MESSAGE.format(name=tool["name"], member=holder))
     else:
         flash(CANNOT_RETURN_MESSAGE.format(name=tool["name"]))
+        return redirect(url_for("front_desk.index"))
+    if deposit is not None:
+        _flash_refund(reservation_id)
     return redirect(url_for("front_desk.index"))
+
+
+def _euros(cents):
+    return f"{cents / 100:.2f} EUR"
+
+
+def _flash_refund(reservation_id):
+    """Tell the volunteer what happened to the deposit (REQ-013, Q-026)."""
+    refund = deposit_refund(reservation_id)
+    if refund is None:
+        return
+    message = {
+        REFUNDED: DEPOSIT_REFUNDED_MESSAGE,
+        KEPT_IN_FULL: DEPOSIT_KEPT_MESSAGE,
+    }.get(refund["status"], DEPOSIT_REFUND_FAILED_MESSAGE)
+    flash(
+        message.format(
+            refunded=_euros(refund["refunded_cents"]), kept=_euros(refund["kept_cents"])
+        )
+    )
 
 
 @bp.post("/tools/<int:tool_id>/repaired")

@@ -14,6 +14,9 @@ The flow:
 3. On `/deposits/paid`, `complete_deposit` asks Stripe whether the payment
    was authorised, reserves the tool and only then captures the payment.
    If the payment failed or was cancelled, no reservation is made.
+4. When the tool comes back or the reservation lapses, `refund_deposit`
+   refunds the deposit through Stripe, minus what a volunteer keeps for
+   damage (REQ-013).
 
 Q-025 (assumption): the card payment is authorised first and captured only
 once the reservation is made. If the tool was reserved by someone else in
@@ -105,13 +108,15 @@ class StripeGateway:
             raise PaymentError("STRIPE_SECRET_KEY is not set")
         self._auth = "Basic " + base64.b64encode(f"{secret_key}:".encode()).decode()
 
-    def _call(self, method, path, params=None):
+    def _call(self, method, path, params=None, idempotency_key=None):
         data = urllib.parse.urlencode(params or {}).encode() if method == "POST" else None
         url = self.API + path
         if method == "GET" and params:
             url += "?" + urllib.parse.urlencode(params)
         req = urllib.request.Request(url, data=data, method=method)
         req.add_header("Authorization", self._auth)
+        if idempotency_key:
+            req.add_header("Idempotency-Key", idempotency_key)
         try:
             with urllib.request.urlopen(req, timeout=20) as response:
                 return json.load(response)
@@ -161,6 +166,18 @@ class StripeGateway:
     def release(self, payment_id):
         """Cancel an authorised payment so the member is not charged."""
         self._call("POST", f"payment_intents/{urllib.parse.quote(payment_id, safe='')}/cancel")
+
+    def refund(self, payment_id, amount_cents, idempotency_key):
+        """Refund `amount_cents` of a captured payment to the card it was
+        paid with (REQ-013); return Stripe's refund id. The idempotency key
+        makes Stripe refund at most once per deposit."""
+        refund = self._call(
+            "POST",
+            "refunds",
+            {"payment_intent": payment_id, "amount": amount_cents},
+            idempotency_key=idempotency_key,
+        )
+        return refund["id"]
 
 
 def get_gateway():
@@ -289,6 +306,110 @@ def complete_deposit(deposit, now=None):
         return FAILED_MESSAGE
     _finish(deposit["id"], PAID, payment_id, reservation_id, now)
     return PAID_MESSAGE
+
+
+# --- Refunds (REQ-013, DEC-005) -------------------------------------------
+#
+# The deposit is refunded in full when the tool is returned undamaged or the
+# reservation lapses without pickup; on a damaged return the volunteer keeps
+# 0 up to the full deposit and the rest is refunded. Every refund goes
+# through `refund_deposit`, and is recorded in `deposit_refunds`, at most
+# once per deposit.
+#
+# Q-026 (assumption): if Stripe cannot be reached or refuses the refund, the
+# return or lapse still happens; the refund is recorded as 'failed' and the
+# volunteer is told to refund it from Stripe's dashboard. The choice is
+# made in refund_deposit's `except PaymentError` branch.
+
+# Outcomes of refund_deposit().
+REFUNDED = "refunded"  # money sent back through Stripe
+KEPT_IN_FULL = "kept"  # the volunteer kept the whole deposit: no refund
+REFUND_FAILED = "failed"  # Stripe could not make the refund (Q-026)
+
+
+def paid_deposit(reservation_id):
+    """Return the paid deposit of a reservation, or None if it has none."""
+    if reservation_id is None:
+        return None
+    return get_db().execute(
+        "SELECT * FROM deposits WHERE reservation_id = ? AND status = ?",
+        (reservation_id, PAID),
+    ).fetchone()
+
+
+def deposit_refund(reservation_id):
+    """Return the refund recorded for a reservation's deposit, or None."""
+    return get_db().execute(
+        "SELECT f.* FROM deposit_refunds f JOIN deposits d ON d.id = f.deposit_id"
+        " WHERE d.reservation_id = ?",
+        (reservation_id,),
+    ).fetchone()
+
+
+def parse_amount_to_keep(text):
+    """Read the amount of the deposit to keep, as entered by a volunteer in
+    euros ("12", "12.5" or "12.50"), and return it in cents.
+
+    Raises ValueError unless it is a number between 0 and the deposit, with
+    at most two decimals (REQ-013).
+    """
+    text = (text or "").strip().replace(",", ".")
+    whole, _, cents = text.partition(".")
+    if not whole.isdigit() or (cents and not (cents.isdigit() and len(cents) <= 2)):
+        raise ValueError("not an amount")
+    amount = int(whole) * 100 + int(cents.ljust(2, "0") or 0)
+    check_amount_to_keep(amount)
+    return amount
+
+
+def check_amount_to_keep(kept_cents, deposit_cents=DEPOSIT_AMOUNT_CENTS):
+    """Raise ValueError unless 0 <= kept_cents <= the deposit (REQ-013)."""
+    if isinstance(kept_cents, bool) or not isinstance(kept_cents, int):
+        raise ValueError("The amount to keep must be a whole number of cents.")
+    if not 0 <= kept_cents <= deposit_cents:
+        raise ValueError("The amount to keep must be between 0 and the deposit.")
+
+
+def refund_deposit(reservation_id, kept_cents=0, now=None):
+    """Refund a reservation's paid deposit through Stripe, minus `kept_cents`
+    that the library keeps for damage (REQ-013, DEC-005).
+
+    Returns REFUNDED, KEPT_IN_FULL, REFUND_FAILED, or None if the reservation
+    has no paid deposit or it was already handled. Raises ValueError if
+    `kept_cents` is not between 0 and the deposit.
+    """
+    deposit = paid_deposit(reservation_id)
+    if deposit is None:
+        return None
+    check_amount_to_keep(kept_cents, deposit["amount_cents"])
+    now = now or datetime.now(timezone.utc)
+    conn = get_db()
+    refund_cents = deposit["amount_cents"] - kept_cents
+    # Claim the deposit first, so it is never refunded twice.
+    claimed = conn.execute(
+        "INSERT OR IGNORE INTO deposit_refunds (deposit_id, kept_cents, refunded_cents,"
+        " status, created_at) VALUES (?, ?, ?, ?, ?)",
+        (deposit["id"], kept_cents, refund_cents, "processing", _iso(now)),
+    ).rowcount
+    conn.commit()
+    if not claimed:
+        return None
+    if refund_cents == 0:
+        status, refund_id = KEPT_IN_FULL, None
+    else:
+        try:
+            refund_id = get_gateway().refund(
+                deposit["payment_id"], refund_cents, f"deposit-{deposit['id']}-refund"
+            )
+            status = REFUNDED
+        except PaymentError:
+            status, refund_id = REFUND_FAILED, None
+    conn.execute(
+        "UPDATE deposit_refunds SET status = ?, refund_id = ? WHERE deposit_id = ?",
+        (status, refund_id, deposit["id"]),
+    )
+    conn.commit()
+    return status
 
 
 def _members_deposit():
