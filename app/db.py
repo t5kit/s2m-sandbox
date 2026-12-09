@@ -30,7 +30,27 @@ def init_db():
     conn = get_db()
     with current_app.open_resource("schema.sql") as f:
         conn.executescript(f.read().decode("utf-8"))
+    add_missing_columns(conn)
     conn.commit()
+
+
+# Columns added to existing tables after the table was first created.
+# CREATE TABLE IF NOT EXISTS does not change a table that already exists,
+# so these are added with ALTER TABLE when missing.
+ADDED_COLUMNS = {
+    "volunteers": {
+        "is_coordinator": "INTEGER NOT NULL DEFAULT 0",
+        "active": "INTEGER NOT NULL DEFAULT 1",
+    },
+}
+
+
+def add_missing_columns(conn):
+    for table, columns in ADDED_COLUMNS.items():
+        existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, definition in columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
 
 @click.command("init-db")
