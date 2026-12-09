@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .db import get_db
-from .deposits import check_amount_to_keep, paid_deposit, refund_deposit
+from .deposits import check_amount_to_keep, deposit_outstanding, paid_deposit, refund_deposit
 from .handover import hand_over_tool
 from .reservations import RESERVATION_HOLD
 from .tools import AVAILABLE, BORROWED, IN_REPAIR, RESERVED
@@ -70,7 +70,9 @@ def pick_up_tool(tool_id, now=None):
     """Start a loan for the member who reserved the tool (REQ-018, REQ-008).
 
     Only a tool that is reserved, with its latest reservation made less than
-    RESERVATION_HOLD ago, can be picked up. Returns the new loan's id, or
+    RESERVATION_HOLD ago, can be picked up, and a power-tool reservation
+    from the waiting list only once its deposit is paid (REQ-014).
+    Returns the new loan's id, or
     None if the tool cannot be picked up. The status check and change happen
     in one UPDATE, so a tool cannot be picked up twice.
     """
@@ -87,6 +89,8 @@ def pick_up_tool(tool_id, now=None):
         return None
     if datetime.fromisoformat(reservation["reserved_at"]) <= now - RESERVATION_HOLD:
         # The reservation has lapsed, even if the expiry job has not run yet.
+        return None
+    if deposit_outstanding(reservation["id"]):
         return None
     changed = conn.execute(
         "UPDATE tools SET status = ? WHERE id = ? AND status = ?",
@@ -177,11 +181,14 @@ def current_loan(tool_id):
 
 def reserved_tools():
     """Return the reserved tools with the id and name of the member who
-    reserved each one, and whether that member's address is verified
-    (REQ-004), for the front desk."""
+    reserved each one, whether that member's address is verified
+    (REQ-004), and whether the reservation still waits for its deposit
+    (REQ-014), for the front desk."""
     return get_db().execute(
         "SELECT t.id, t.name, m.id AS borrower_id, m.name AS borrower_name,"
-        " m.address_verified FROM tools t"
+        " m.address_verified, r.deposit_due AND NOT EXISTS (SELECT 1 FROM deposits d"
+        "   WHERE d.reservation_id = r.id AND d.status = 'paid') AS deposit_outstanding"
+        " FROM tools t"
         " JOIN reservations r"
         "   ON r.id = (SELECT MAX(id) FROM reservations WHERE tool_id = t.id)"
         " JOIN members m ON m.id = r.member_id"
