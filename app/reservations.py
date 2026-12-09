@@ -38,7 +38,7 @@ LIMIT_MESSAGE = (
 MAX_TOOLS_PER_MEMBER = 3
 
 # How long a reservation is held for pickup (REQ-008).
-RESERVATION_HOLD = timedelta(days=2)
+RESERVATION_HOLD = timedelta(days=3)
 
 
 def tools_held_count(member_id, now=None):
@@ -179,6 +179,6 @@ def expire_reservations(now=None):
 @click.command("expire-reservations")
 @with_appcontext
 def expire_reservations_command():
-    """End reservations not picked up within 2 days (REQ-008, Q-018)."""
+    """End reservations not picked up within 3 days (REQ-008, Q-018)."""
     ended = expire_reservations()
     click.echo(f"Ended {ended} reservation(s).")

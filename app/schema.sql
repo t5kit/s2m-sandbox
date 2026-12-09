@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS volunteers (
 );
 
 -- Reservations (REQ-008). `reserved_at` is when the reservation was made,
--- as an ISO 8601 UTC timestamp; U-008 uses it to end reservations after 2 days.
+-- as an ISO 8601 UTC timestamp; U-008 uses it to end reservations after 3 days.
 -- `deposit_due` is 1 for a power-tool reservation made from the waiting list
 -- (REQ-014, DEC-006): its deposit is paid afterwards through the link in the
 -- email, and the tool cannot be picked up until a 'paid' row in `deposits`

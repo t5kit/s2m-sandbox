@@ -238,7 +238,8 @@ def test_req013_lapsed_power_tool_reservation_refunds_the_full_deposit(app, clie
     tool_id, payment_id = _paid_reservation(app, client)
 
     with app.app_context():
-        assert expire_reservations(now=datetime.now(timezone.utc) + timedelta(days=1)) == 0
+        # Still held after 2 days: the hold is 3 days (REQ-008, U-029).
+        assert expire_reservations(now=datetime.now(timezone.utc) + timedelta(days=2)) == 0
     assert stripe.refunds == []
 
     with app.app_context():

@@ -1,5 +1,6 @@
-"""Tests for U-021: power-tool reservations from the waiting list hold only if
-the deposit is paid by link within 2 days (REQ-014, DEC-006).
+"""Tests for U-021 and U-029: power-tool reservations from the waiting list
+hold only if the deposit is paid by link within the 3-day hold (REQ-014,
+DEC-006; ASM-010, Q-031 assumption: the deadline is the reservation hold).
 
 Stripe (DEC-003) is replaced by FakeStripe through the PAYMENT_GATEWAY
 setting, so no network is used. Q-027 (assumption): the link in the email
@@ -192,10 +193,10 @@ def test_req014_deposit_link_needs_the_members_own_login(app, client, members, n
     assert stripe.sessions == {}
 
 
-# REQ-014: If the member pays the deposit through the link within 2 days of
-# the reservation being made, the reservation is kept and the tool can be
-# picked up for it within those 2 days.
-def test_req014_paying_within_2_days_keeps_reservation_and_allows_pickup(app, client, members, now, stripe):
+# REQ-014, ASM-010 (U-029): If the member pays the deposit through the link
+# within 3 days of the reservation being made, the reservation is kept and the
+# tool can be picked up for it within those 3 days.
+def test_req014_paying_within_3_days_keeps_reservation_and_allows_pickup(app, client, members, now, stripe):
     tool_id = _handed_over(app, client, members, now)
     reservation = _latest_reservation(app, tool_id)
     _log_in(client, MEMBER)
@@ -208,15 +209,34 @@ def test_req014_paying_within_2_days_keeps_reservation_and_allows_pickup(app, cl
     deposit = _deposit(app, session_id)
     assert deposit["status"] == "paid"
     assert deposit["reservation_id"] == reservation["id"]
-    # The reservation is kept: the expiry job leaves it alone within 2 days.
-    assert _expire(app, now + timedelta(days=2) - timedelta(seconds=1)) == 0
+    # The reservation is kept: the expiry job leaves it alone within 3 days.
+    assert _expire(app, now + timedelta(days=3) - timedelta(seconds=1)) == 0
     assert _latest_reservation(app, tool_id)["id"] == reservation["id"]
     with app.app_context():
-        loan_id = pick_up_tool(tool_id, now=now + timedelta(days=1))
+        loan_id = pick_up_tool(tool_id, now=now + timedelta(days=2, hours=12))
         assert loan_id is not None
         loan = get_db().execute("SELECT * FROM loans WHERE id = ?", (loan_id,)).fetchone()
     assert loan["member_id"] == members["first"]
     assert loan["reservation_id"] == reservation["id"]
+
+
+def test_req014_payment_arriving_on_day_3_is_charged_and_kept(app, client, members, now, stripe):
+    # ASM-010 (U-029): the deposit deadline is the 3-day hold, not 2 days.
+    tool_id = _handed_over(app, client, members, now)
+    reservation = _latest_reservation(app, tool_id)
+    _log_in(client, MEMBER)
+    session_id = _open_checkout(client, _link(app, members["first"]))
+    paid_at = now + timedelta(days=2, hours=12)
+
+    with app.app_context():
+        complete_deposit(_deposit(app, session_id), now=paid_at)
+
+    assert stripe.captured == [f"pi_{session_id}"]
+    assert _deposit(app, session_id)["status"] == "paid"
+    assert _expire(app, paid_at + timedelta(hours=1)) == 0
+    with app.app_context():
+        assert pick_up_tool(tool_id, now=paid_at + timedelta(hours=1)) is not None
+    assert _latest_reservation(app, tool_id)["id"] == reservation["id"]
 
 
 def test_req014_paying_twice_charges_once(app, client, members, now, stripe):
@@ -262,6 +282,7 @@ def test_req014_cancelled_or_failed_deposit_still_blocks_pickup(app, client, mem
         stripe.outcome = "requires_payment_method"
         response = client.get(f"/deposits/paid?session_id={session_id}", follow_redirects=True)
         assert "The deposit payment did not go through" in response.get_data(as_text=True)
+    assert "until its 3 days are over" in response.get_data(as_text=True)
 
     assert stripe.captured == []
     assert _status(app, tool_id) == "reserved"
@@ -294,16 +315,18 @@ def test_req014_front_desk_refuses_pickup_until_deposit_is_paid(app, client, mem
     assert _status(app, tool_id) == "reserved"
 
 
-# REQ-014: If the deposit is not paid within 2 days of the reservation being
-# made, the reservation ends and the tool is reserved for the next member on
-# the waiting list, who gets the email; if the list is empty, the tool
-# becomes available.
+# REQ-014, ASM-010 (U-029): If the deposit is not paid within 3 days of the
+# reservation being made, the reservation ends and the tool is reserved for
+# the next member on the waiting list, who gets the email; if the list is
+# empty, the tool becomes available.
 def test_req014_unpaid_reservation_passes_to_next_member_with_their_own_link(app, client, members, now):
     tool_id = _handed_over(app, client, members, now, with_second=True)
     first_reservation = _latest_reservation(app, tool_id)
 
-    assert _expire(app, now + timedelta(days=2) - timedelta(seconds=1)) == 0
-    assert _expire(app, now + timedelta(days=2)) == 1
+    assert _expire(app, now + timedelta(days=2)) == 0
+    assert _expire(app, now + timedelta(days=3) - timedelta(seconds=1)) == 0
+    assert _latest_reservation(app, tool_id)["id"] == first_reservation["id"]
+    assert _expire(app, now + timedelta(days=3)) == 1
 
     second_reservation = _latest_reservation(app, tool_id)
     assert second_reservation["member_id"] == members["second"]
@@ -316,7 +339,8 @@ def test_req014_unpaid_reservation_passes_to_next_member_with_their_own_link(app
 def test_req014_unpaid_reservation_with_empty_list_makes_tool_available(app, client, members, now):
     tool_id = _handed_over(app, client, members, now)
 
-    assert _expire(app, now + timedelta(days=2)) == 1
+    assert _expire(app, now + timedelta(days=3) - timedelta(seconds=1)) == 0
+    assert _expire(app, now + timedelta(days=3)) == 1
 
     assert _status(app, tool_id) == "available"
 
@@ -324,7 +348,7 @@ def test_req014_unpaid_reservation_with_empty_list_makes_tool_available(app, cli
 # REQ-014: The payment link of a reservation that has ended can no longer be
 # used to pay.
 def test_req014_link_of_ended_reservation_opens_no_payment(app, client, members, now, stripe):
-    tool_id = _handed_over(app, client, members, now - timedelta(days=3))
+    tool_id = _handed_over(app, client, members, now - timedelta(days=3, minutes=1))
     link = _link(app, members["first"])
     _log_in(client, MEMBER)
 
@@ -344,7 +368,7 @@ def test_req014_checkout_finished_after_reservation_ended_is_not_charged(app, cl
     _log_in(client, MEMBER)
     session_id = _open_checkout(client, _link(app, members["first"]))
     # The reservation passes to the next member while the checkout is open.
-    _expire(app, now + timedelta(days=2))
+    _expire(app, now + timedelta(days=3))
 
     response = client.get(f"/deposits/paid?session_id={session_id}", follow_redirects=True)
 
@@ -355,13 +379,13 @@ def test_req014_checkout_finished_after_reservation_ended_is_not_charged(app, cl
     assert _latest_reservation(app, tool_id)["member_id"] == members["second"]
 
 
-def test_req014_payment_arriving_after_2_days_is_not_charged(app, client, members, now, stripe):
+def test_req014_payment_arriving_after_3_days_is_not_charged(app, client, members, now, stripe):
     _handed_over(app, client, members, now)
     _log_in(client, MEMBER)
     session_id = _open_checkout(client, _link(app, members["first"]))
 
     with app.app_context():
-        complete_deposit(_deposit(app, session_id), now=now + timedelta(days=2, minutes=1))
+        complete_deposit(_deposit(app, session_id), now=now + timedelta(days=3, minutes=1))
 
     assert stripe.captured == []
     assert stripe.released == [f"pi_{session_id}"]

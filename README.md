@@ -31,7 +31,7 @@ to `http://127.0.0.1:5000`.
 Run these regularly (for example from cron); each is safe to run repeatedly.
 
 ```sh
-.venv/bin/flask expire-reservations   # end reservations not picked up within 2 days
+.venv/bin/flask expire-reservations   # end reservations not picked up within 3 days
 .venv/bin/flask send-emails           # deliver produced emails through SMTP
 ```
 

@@ -150,11 +150,18 @@ def test_req018_unknown_tool_gives_404(client, volunteer):
     assert client.post("/front-desk/tools/999/return").status_code == 404
 
 
-# REQ-008: A reservation picked up within 2 days becomes a loan.
+# REQ-008 (U-029): A reservation picked up within 3 days becomes a loan.
 @pytest.mark.parametrize(
-    "age", [timedelta(0), timedelta(days=1), timedelta(days=2) - timedelta(seconds=1)]
+    "age",
+    [
+        timedelta(0),
+        timedelta(days=1),
+        timedelta(days=2),
+        timedelta(days=2, hours=12),
+        timedelta(days=3) - timedelta(seconds=1),
+    ],
 )
-def test_req008_reservation_picked_up_within_2_days_becomes_a_loan(app, member_id, age):
+def test_req008_reservation_picked_up_within_3_days_becomes_a_loan(app, member_id, age):
     tool_id = _reserved_tool(app, member_id, at=RESERVED_AT)
     with app.app_context():
         loan_id = pick_up_tool(tool_id, now=RESERVED_AT + age)
@@ -163,11 +170,11 @@ def test_req008_reservation_picked_up_within_2_days_becomes_a_loan(app, member_i
     assert [loan["id"] for loan in _loans(app, tool_id)] == [loan_id]
 
 
-def test_req008_reservation_older_than_2_days_cannot_be_picked_up(app, member_id):
+def test_req008_reservation_older_than_3_days_cannot_be_picked_up(app, member_id):
     # The reservation has ended even if the expiry job has not run yet.
     tool_id = _reserved_tool(app, member_id, at=RESERVED_AT)
     with app.app_context():
-        assert pick_up_tool(tool_id, now=RESERVED_AT + timedelta(days=2)) is None
+        assert pick_up_tool(tool_id, now=RESERVED_AT + timedelta(days=3)) is None
     assert _tool_status(app, tool_id) == "reserved"
     assert _loans(app, tool_id) == []
 
