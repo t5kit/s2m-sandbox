@@ -16,6 +16,9 @@
       {% endif %}
       {% if current_volunteer %}
         <a href="{{ url_for('front_desk.index') }}">Front desk</a>
+        {% if current_volunteer["is_coordinator"] %}
+          <a href="{{ url_for('volunteer_accounts.index') }}">Volunteer accounts</a>
+        {% endif %}
       {% endif %}
       {% if current_account %}
         <span class="logged-in">Logged in as {{ current_account["name"] }}</span>

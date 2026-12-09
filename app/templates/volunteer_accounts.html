@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Volunteer accounts · Maple Hollow Tool Library{% endblock %}
+{% block content %}
+  <h1>Volunteer accounts</h1>
+
+  <h2>Volunteers</h2>
+  <ul class="desk-list volunteer-accounts">
+    {% for volunteer in volunteers %}
+      <li data-volunteer-id="{{ volunteer.id }}">
+        {{ volunteer.name }} ({{ volunteer.email }})
+        {% if volunteer.is_coordinator %}, coordinator{% endif %}
+        {% if not volunteer.active %}, deactivated{% endif %}
+        {% if volunteer.active and volunteer.id != current_volunteer["id"] %}
+          <form class="deactivate-form" method="post" action="{{ url_for('volunteer_accounts.deactivate', volunteer_id=volunteer.id) }}">
+            <button type="submit">Deactivate</button>
+          </form>
+          <form class="hand-over-form" method="post" action="{{ url_for('volunteer_accounts.hand_over', volunteer_id=volunteer.id) }}">
+            <button type="submit">Make coordinator</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+
+  <h2>Create a volunteer account</h2>
+  {% if errors %}
+    <div class="errors" role="alert">
+      <p>The account could not be created:</p>
+      <ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  <form method="post" action="{{ url_for('volunteer_accounts.create') }}" class="signup-form create-volunteer-form">
+    {% for field, label in fields.items() %}
+      <label for="{{ field }}">{{ label }}</label>
+      {% if field == "password" %}
+        <input id="{{ field }}" name="{{ field }}" type="password" autocomplete="new-password" required>
+      {% elif field == "email" %}
+        <input id="{{ field }}" name="{{ field }}" type="email" autocomplete="off" value="{{ values.get(field, "") }}" required>
+      {% else %}
+        <input id="{{ field }}" name="{{ field }}" type="text" autocomplete="off" value="{{ values.get(field, "") }}" required>
+      {% endif %}
+    {% endfor %}
+    <button type="submit">Create volunteer account</button>
+  </form>
+{% endblock %}
