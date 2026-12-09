@@ -448,7 +448,11 @@ units:
       the full deposit back through the same function. Per Q-025 (open
       assumption) only captured deposits exist on reservations, so refunds
       always apply to a captured payment. Tests must not call Stripe; stub
-      the Stripe calls.
+      the Stripe calls. Q-026 (open assumption, filed by implementer): if
+      Stripe refuses or cannot be reached, the return or lapse still
+      happens, the refund is kept in `deposit_refunds` with status `failed`,
+      and the volunteer is told to refund it by hand from the Stripe
+      dashboard (`refund_deposit` in `app/deposits.py`).
     issue: 40
 
   - key: U-021
@@ -499,7 +503,9 @@ units:
       becomes available. Q-023 (open assumption, filed by issue-planner): if
       deposits (U-019, U-020) are already in place, a paid power-tool
       reservation cancelled this way gets the full deposit refunded, as for a
-      lapse. Hook the delayed deletion into the return action (U-011).
+      lapse, through `refund_deposit` in `app/deposits.py`, which already
+      handles a failed refund as Q-026 (open assumption) describes. Hook the
+      delayed deletion into the return action (U-011).
     issue: 42
 
   - key: U-023
