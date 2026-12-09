@@ -13,6 +13,7 @@ from werkzeug.security import generate_password_hash
 
 from app.db import get_db
 from app.loans import pick_up_tool, return_tool
+from app.members import verify_address
 from app.reservations import reserve_tool
 from test_catalog import add_tool, parse_catalog
 
@@ -79,6 +80,13 @@ def _reserved_tool(app, member_id, at=None):
     return tool_id
 
 
+def _address_verified(app, member_id):
+    """The front desk pickup screen refuses a member's pickup until their
+    address is verified (REQ-004)."""
+    with app.app_context():
+        assert verify_address(member_id)
+
+
 def _borrowed_tool(app, member_id):
     tool_id = _reserved_tool(app, member_id)
     with app.app_context():
@@ -92,6 +100,7 @@ def test_req018_volunteer_marks_reserved_tool_as_picked_up_and_loan_starts(
     app, client, volunteer, member_id
 ):
     tool_id = _reserved_tool(app, member_id)
+    _address_verified(app, member_id)
     _login(client, volunteer)
 
     page = client.get("/front-desk").get_data(as_text=True)
@@ -184,6 +193,7 @@ def test_req010_front_desk_pickup_shows_due_date_14_days_after_today(
     app, client, volunteer, member_id
 ):
     tool_id = _reserved_tool(app, member_id)
+    _address_verified(app, member_id)
     _login(client, volunteer)
     client.post(f"/front-desk/tools/{tool_id}/pick-up")
     due = (datetime.now().astimezone().date() + timedelta(days=14)).isoformat()

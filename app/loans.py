@@ -19,6 +19,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from .account_closing import delete_if_closing
 from .db import get_db
+from .deposits import check_amount_to_keep, deposit_outstanding, paid_deposit, refund_deposit
 from .handover import hand_over_tool
 from .reservations import RESERVATION_HOLD
 from .tools import AVAILABLE, BORROWED, IN_REPAIR, RESERVED
@@ -70,7 +71,9 @@ def pick_up_tool(tool_id, now=None):
     """Start a loan for the member who reserved the tool (REQ-018, REQ-008).
 
     Only a tool that is reserved, with its latest reservation made less than
-    RESERVATION_HOLD ago, can be picked up. Returns the new loan's id, or
+    RESERVATION_HOLD ago, can be picked up, and a power-tool reservation
+    from the waiting list only once its deposit is paid (REQ-014).
+    Returns the new loan's id, or
     None if the tool cannot be picked up. The status check and change happen
     in one UPDATE, so a tool cannot be picked up twice.
     """
@@ -87,6 +90,8 @@ def pick_up_tool(tool_id, now=None):
         return None
     if datetime.fromisoformat(reservation["reserved_at"]) <= now - RESERVATION_HOLD:
         # The reservation has lapsed, even if the expiry job has not run yet.
+        return None
+    if deposit_outstanding(reservation["id"]):
         return None
     changed = conn.execute(
         "UPDATE tools SET status = ? WHERE id = ? AND status = ?",
@@ -110,7 +115,7 @@ def pick_up_tool(tool_id, now=None):
     return cur.lastrowid
 
 
-def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
+def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None, kept_cents=None):
     """End the tool's current loan and make the tool available (REQ-018), or
     reserve it for the first eligible member on its waiting list (REQ-026).
 
@@ -118,6 +123,11 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
     note is recorded and the tool gets the status "in repair" instead, until
     a volunteer marks it as repaired (`app.repairs.repair_tool`). A damaged
     return needs a note that is not blank; ValueError otherwise.
+
+    If the loan's reservation has a paid deposit, it is refunded through
+    Stripe (REQ-013): in full on an undamaged return; on a damaged return
+    minus `kept_cents`, which must then be given and be between 0 and the
+    deposit (ValueError otherwise, and nothing is changed).
 
     Returns True if a borrowed tool was returned, False otherwise.
     """
@@ -129,6 +139,13 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
     now = now or datetime.now().astimezone()
     conn = get_db()
     loan = current_loan(tool_id)
+    deposit = paid_deposit(loan["reservation_id"]) if loan else None
+    if not damaged:
+        kept_cents = 0
+    elif deposit is not None:
+        if kept_cents is None:
+            raise ValueError("A damaged return of a tool with a deposit needs the amount to keep.")
+        check_amount_to_keep(kept_cents, deposit["amount_cents"])
     changed = conn.execute(
         "UPDATE tools SET status = ? WHERE id = ? AND status = ?",
         (IN_REPAIR if damaged else AVAILABLE, tool_id, BORROWED),
@@ -149,9 +166,12 @@ def return_tool(tool_id, now=None, damage_note=None, volunteer_id=None):
         conn.commit()
     else:
         hand_over_tool(tool_id, now)  # commits the return together with the hand-over
+    if deposit is not None:
+        refund_deposit(loan["reservation_id"], kept_cents, now)
     if loan is not None:
         # A member who asked to close their account is deleted right after
-        # their last tool is returned (REQ-003, DEC-001).
+        # their last tool is returned (REQ-003, DEC-001). This comes after
+        # the refund, which needs the deposit's link to the reservation.
         delete_if_closing(loan["member_id"], now)
     return True
 
@@ -166,10 +186,15 @@ def current_loan(tool_id):
 
 
 def reserved_tools():
-    """Return the reserved tools with the name of the member who reserved
-    each one, for the front desk."""
+    """Return the reserved tools with the id and name of the member who
+    reserved each one, whether that member's address is verified
+    (REQ-004), and whether the reservation still waits for its deposit
+    (REQ-014), for the front desk."""
     return get_db().execute(
-        "SELECT t.id, t.name, m.name AS borrower_name FROM tools t"
+        "SELECT t.id, t.name, m.id AS borrower_id, m.name AS borrower_name,"
+        " m.address_verified, r.deposit_due AND NOT EXISTS (SELECT 1 FROM deposits d"
+        "   WHERE d.reservation_id = r.id AND d.status = 'paid') AS deposit_outstanding"
+        " FROM tools t"
         " JOIN reservations r"
         "   ON r.id = (SELECT MAX(id) FROM reservations WHERE tool_id = t.id)"
         " JOIN members m ON m.id = r.member_id"
@@ -179,12 +204,14 @@ def reserved_tools():
 
 
 def borrowed_tools():
-    """Return the borrowed tools with the borrower's name and the due date,
-    for the front desk."""
+    """Return the borrowed tools with the borrower's name, the due date and
+    the paid deposit in cents (NULL if none, REQ-013), for the front desk."""
     return get_db().execute(
-        "SELECT t.id, t.name, m.name AS borrower_name, l.due_date FROM tools t"
+        "SELECT t.id, t.name, m.name AS borrower_name, l.due_date,"
+        " d.amount_cents AS deposit_cents FROM tools t"
         " JOIN loans l ON l.tool_id = t.id AND l.returned_at IS NULL"
         " JOIN members m ON m.id = l.member_id"
+        " LEFT JOIN deposits d ON d.reservation_id = l.reservation_id AND d.status = 'paid'"
         " WHERE t.status = ? ORDER BY t.name COLLATE NOCASE, t.id",
         (BORROWED,),
     ).fetchall()

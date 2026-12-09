@@ -16,6 +16,10 @@ def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY"),
+        # Stripe secret key for power-tool deposits (REQ-012, DEC-003).
+        STRIPE_SECRET_KEY=os.environ.get("STRIPE_SECRET_KEY"),
+        # Address of the website, for links in emails (REQ-014, Q-027).
+        SITE_URL=os.environ.get("SITE_URL", "http://127.0.0.1:5000"),
         # One SQLite database file next to the app (REQ-023).
         DATABASE=os.path.join(app.root_path, DATABASE_FILENAME),
         # SMTP server for delivering emails, from settings (REQ-016).
@@ -33,6 +37,7 @@ def create_app(test_config=None):
 
     from . import (
         account_closing,
+        deposits,
         loans,
         reminders,
         reservations,
@@ -43,6 +48,7 @@ def create_app(test_config=None):
 
     app.register_blueprint(account_closing.bp)
     app.register_blueprint(tools.bp)
+    app.register_blueprint(deposits.bp)
     app.register_blueprint(volunteers.bp)
     app.cli.add_command(volunteers.create_coordinator_command)
     app.register_blueprint(reservations.bp)

@@ -1,6 +1,8 @@
-"""Member sign-up (REQ-001)."""
+"""Member sign-up (REQ-001) and the front desk's proof-of-address check
+(REQ-004)."""
 
 import sqlite3
+from datetime import datetime
 
 from flask import Blueprint, render_template, request
 from werkzeug.security import generate_password_hash
@@ -41,6 +43,35 @@ def create_member(name, email, phone, home_address, password):
     )
     conn.commit()
     return cur.lastrowid
+
+
+def address_verified(member_id):
+    """True if the front desk has checked the member's proof of address
+    (REQ-004). A new member's flag is unset."""
+    row = get_db().execute(
+        "SELECT address_verified FROM members WHERE id = ?", (member_id,)
+    ).fetchone()
+    return bool(row and row["address_verified"])
+
+
+def verify_address(member_id, today=None):
+    """Set the member's "address verified" flag and its date (REQ-004,
+    DEC-002). Only the flag and the date are stored. The date is the
+    calendar day in the server's local time zone, like due dates (Q-021).
+    A flag that is already set keeps its first date.
+
+    Returns True if the member exists, False otherwise.
+    """
+    today = today or datetime.now().astimezone().date()
+    conn = get_db()
+    exists = conn.execute("SELECT 1 FROM members WHERE id = ?", (member_id,)).fetchone()
+    conn.execute(
+        "UPDATE members SET address_verified = 1, address_verified_on = ?"
+        " WHERE id = ? AND address_verified = 0",
+        (today.isoformat(), member_id),
+    )
+    conn.commit()
+    return exists is not None
 
 
 @bp.route("/signup", methods=["GET", "POST"])

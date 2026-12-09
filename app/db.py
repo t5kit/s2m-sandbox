@@ -23,7 +23,7 @@ def close_db(exc=None):
 
 
 def init_db():
-    """Create any missing tables. Safe to run more than once.
+    """Create any missing tables and columns. Safe to run more than once.
 
     Later units add their tables to schema.sql using CREATE TABLE IF NOT EXISTS.
     """
@@ -32,15 +32,24 @@ def init_db():
         conn.executescript(f.read().decode("utf-8"))
     add_missing_columns(conn)
     conn.commit()
+    allow_null_deposit_member(conn)
 
 
 # Columns added to existing tables after the table was first created.
 # CREATE TABLE IF NOT EXISTS does not change a table that already exists,
-# so these are added with ALTER TABLE when missing.
+# so these are added with ALTER TABLE when missing. Each definition must
+# match the column in schema.sql.
 ADDED_COLUMNS = {
+    "members": {
+        "address_verified": "INTEGER NOT NULL DEFAULT 0",  # REQ-004
+        "address_verified_on": "TEXT",  # REQ-004
+    },
     "volunteers": {
         "is_coordinator": "INTEGER NOT NULL DEFAULT 0",
         "active": "INTEGER NOT NULL DEFAULT 1",
+    },
+    "reservations": {
+        "deposit_due": "INTEGER NOT NULL DEFAULT 0",  # REQ-014
     },
 }
 
@@ -51,6 +60,33 @@ def add_missing_columns(conn):
         for name, definition in columns.items():
             if name not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+
+def allow_null_deposit_member(conn):
+    """Let `deposits.member_id` be NULL in databases created while it was
+    NOT NULL, so deleting an account keeps its deposits (REQ-003, DEC-009).
+
+    SQLite cannot drop NOT NULL from a column, so the table is rebuilt with
+    the definition from schema.sql, keeping every row and id.
+    """
+    columns = {row[1]: row for row in conn.execute("PRAGMA table_info(deposits)")}
+    if not columns["member_id"][3]:  # notnull flag
+        return
+    with current_app.open_resource("schema.sql") as f:
+        schema = f.read().decode("utf-8")
+    start = schema.index("CREATE TABLE IF NOT EXISTS deposits (")
+    create = schema[start : schema.index(");", start) + 2]
+    names = ", ".join(columns)
+    conn.executescript(
+        "PRAGMA foreign_keys = OFF;"
+        "BEGIN;"
+        + create.replace("IF NOT EXISTS deposits", "deposits_rebuilt")
+        + f"INSERT INTO deposits_rebuilt ({names}) SELECT {names} FROM deposits;"
+        "DROP TABLE deposits;"
+        "ALTER TABLE deposits_rebuilt RENAME TO deposits;"
+        "COMMIT;"
+        "PRAGMA foreign_keys = ON;"
+    )
 
 
 @click.command("init-db")

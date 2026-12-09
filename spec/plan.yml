@@ -415,7 +415,11 @@ units:
       Read the Stripe keys from settings, never from the repository. Confirm
       the payment with Stripe on the server before making the reservation,
       and record the payment reference on the reservation so U-020 can refund
-      it. Tests must not call Stripe; stub the Stripe calls.
+      it. Tests must not call Stripe; stub the Stripe calls. Q-025 (open
+      assumption, filed by implementer): the card payment is only authorised
+      and is captured once the reservation is made; if the reservation can no
+      longer be made, the authorisation is cancelled and nothing is charged
+      (`CAPTURE_METHOD` and `complete_deposit` in `app/deposits.py`).
     issue: 39
 
   - key: U-020
@@ -441,8 +445,14 @@ units:
       refund in both places through one function. Q-023 (open assumption,
       filed by issue-planner): if account closing (U-022) is already in
       place, a paid reservation cancelled by closing the account also gets
-      the full deposit back through the same function. Tests must not call
-      Stripe; stub the Stripe calls.
+      the full deposit back through the same function. Per Q-025 (open
+      assumption) only captured deposits exist on reservations, so refunds
+      always apply to a captured payment. Tests must not call Stripe; stub
+      the Stripe calls. Q-026 (open assumption, filed by implementer): if
+      Stripe refuses or cannot be reached, the return or lapse still
+      happens, the refund is kept in `deposit_refunds` with status `failed`,
+      and the volunteer is told to refund it by hand from the Stripe
+      dashboard (`refund_deposit` in `app/deposits.py`).
     issue: 40
 
   - key: U-021
@@ -465,6 +475,11 @@ units:
     notes: >
       DEC-006. Reuse U-016's hand-over and U-019's Stripe payment and
       confirmation code. Tests must not call Stripe; stub the Stripe calls.
+      Q-027 (open assumption, filed by implementer): the link in the email
+      points to this website (built from the `SITE_URL` setting by
+      `deposit_link` in `app/deposits.py`); the logged-in member who holds
+      the reservation gets a fresh Stripe Checkout each time it is used,
+      and an ended reservation refuses to open one.
     issue: 41
 
   - key: U-022
@@ -493,7 +508,12 @@ units:
       becomes available. Q-023 (open assumption, filed by issue-planner): if
       deposits (U-019, U-020) are already in place, a paid power-tool
       reservation cancelled this way gets the full deposit refunded, as for a
-      lapse. Hook the delayed deletion into the return action (U-011).
+      lapse, through `refund_deposit` in `app/deposits.py`, which already
+      handles a failed refund as Q-026 (open assumption) describes. Hook the
+      delayed deletion into the return action (U-011). Q-029 (open blocker,
+      filed by implementer): what happens to the member's `deposits` and
+      `deposit_refunds` rows when the account is deleted is not decided yet;
+      wait for its answer before finishing this unit.
     issue: 42
 
   - key: U-023

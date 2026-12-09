@@ -13,10 +13,16 @@ is deleted, their open reservations and waiting-list places are cancelled
 with it; a cancelled reservation's tool goes to its waiting list or becomes
 available (REQ-026).
 
-Q-025 (assumption): deleting an account also deletes the rows linked to it
+Q-030 (assumption): deleting an account also deletes the rows linked to it
 (past loans and reservations, and the produced emails, which hold the email
 address and name); damage notes are kept without their loan. All of this is
 in `delete_member`.
+
+DEC-009 (Q-029): the member's deposit and deposit refund records are kept,
+with amount, dates, Stripe payment id and refund outcome, but the deposit's
+link to the member and the reservation is removed. Q-023 (assumption): a
+paid deposit for a reservation that was never picked up is refunded in full
+before the account is deleted, as for a lapsed reservation.
 """
 
 from datetime import datetime, timezone
@@ -24,6 +30,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 
 from .db import get_db
+from .deposits import PAID, refund_deposit
 from .handover import hand_over_tool
 from .tools import AVAILABLE, RESERVED
 
@@ -65,7 +72,7 @@ def closing_requested(member_id):
 
 def delete_member(member_id, now=None):
     """Delete the member's account and every row that holds their personal
-    data, and commit (REQ-003, Q-025).
+    data, and commit (REQ-003, Q-030).
 
     Open reservations and waiting-list places are cancelled (ASM-009): each
     tool the member had reserved goes to the next member on its waiting list,
@@ -85,6 +92,25 @@ def delete_member(member_id, now=None):
             (RESERVED, member_id),
         ).fetchall()
     ]
+    # Q-023 (assumption): a paid deposit whose reservation never became a
+    # loan (still held, or lapsed before the expiry job ran) is refunded in
+    # full, as for a lapse. Deposits already refunded are skipped.
+    for row in conn.execute(
+        "SELECT d.reservation_id FROM deposits d"
+        " JOIN reservations r ON r.id = d.reservation_id"
+        " WHERE r.member_id = ? AND d.status = ?"
+        " AND NOT EXISTS (SELECT 1 FROM loans l WHERE l.reservation_id = r.id)",
+        (member_id, PAID),
+    ).fetchall():
+        refund_deposit(row["reservation_id"], 0, now)
+    # DEC-009 (Q-029): deposit and refund records are kept for bookkeeping,
+    # without their link to the member and the reservation.
+    conn.execute(
+        "UPDATE deposits SET member_id = NULL, reservation_id = NULL"
+        " WHERE member_id = ?"
+        " OR reservation_id IN (SELECT id FROM reservations WHERE member_id = ?)",
+        (member_id, member_id),
+    )
     member_loans = "SELECT id FROM loans WHERE member_id = ?"
     conn.execute(
         "DELETE FROM loan_reminders WHERE loan_id IN (" + member_loans + ")"

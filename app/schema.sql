@@ -3,6 +3,10 @@
 -- Later units add their tables here.
 
 -- Members (REQ-001). Email addresses are unique, ignoring case (Q-020).
+-- `address_verified` and `address_verified_on` (an ISO 8601 date) record the
+-- front desk's proof-of-address check (REQ-004, DEC-002); nothing about the
+-- proof document itself is stored. init_db adds these two columns to
+-- databases created before them (see ADDED_COLUMNS in app/db.py).
 CREATE TABLE IF NOT EXISTS members (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -10,7 +14,9 @@ CREATE TABLE IF NOT EXISTS members (
     phone TEXT NOT NULL,
     home_address TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    address_verified INTEGER NOT NULL DEFAULT 0,
+    address_verified_on TEXT
 );
 
 -- Tools in the catalog (REQ-005). Tools are loaded outside the website
@@ -48,11 +54,17 @@ CREATE TABLE IF NOT EXISTS volunteers (
 
 -- Reservations (REQ-008). `reserved_at` is when the reservation was made,
 -- as an ISO 8601 UTC timestamp; U-008 uses it to end reservations after 2 days.
+-- `deposit_due` is 1 for a power-tool reservation made from the waiting list
+-- (REQ-014, DEC-006): its deposit is paid afterwards through the link in the
+-- email, and the tool cannot be picked up until a 'paid' row in `deposits`
+-- points to the reservation. Databases created before this column existed
+-- get it from db.add_missing_columns().
 CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tool_id INTEGER NOT NULL REFERENCES tools (id),
     member_id INTEGER NOT NULL REFERENCES members (id),
-    reserved_at TEXT NOT NULL
+    reserved_at TEXT NOT NULL,
+    deposit_due INTEGER NOT NULL DEFAULT 0
 );
 
 -- Waiting lists (REQ-017). One row per member waiting for a tool; a member
@@ -131,6 +143,50 @@ CREATE TABLE IF NOT EXISTS emails (
     body TEXT NOT NULL,
     created_at TEXT NOT NULL,
     sent_at TEXT
+);
+
+-- Deposits for power-tool reservations (REQ-012), paid by card through
+-- Stripe Checkout (DEC-003). One row per checkout opened. `status` is
+-- 'pending' while the member is on Stripe's page, then 'paid' (payment
+-- captured, `reservation_id` set), 'cancelled' or 'failed'; 'processing' is
+-- short-lived while the return from Stripe is handled. `payment_id` is the
+-- Stripe PaymentIntent id, which refunds (U-020) use. `amount_cents` and
+-- `currency` are what was charged (DEC-004). Times are ISO 8601 UTC.
+-- When the member's account is deleted, the row is kept with `member_id` and
+-- `reservation_id` set to NULL (REQ-003, DEC-009). Databases created while
+-- `member_id` was NOT NULL are rebuilt by db.allow_null_deposit_member().
+CREATE TABLE IF NOT EXISTS deposits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    checkout_session_id TEXT NOT NULL UNIQUE,
+    tool_id INTEGER NOT NULL REFERENCES tools (id),
+    member_id INTEGER REFERENCES members (id),
+    amount_cents INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (
+        status IN ('pending', 'processing', 'paid', 'cancelled', 'failed')
+    ),
+    payment_id TEXT,
+    reservation_id INTEGER REFERENCES reservations (id),
+    created_at TEXT NOT NULL,
+    paid_at TEXT
+);
+
+-- Deposit refunds (REQ-013, DEC-005): at most one per deposit. `kept_cents`
+-- is what a volunteer kept for damage (0 unless returned damaged) and
+-- `refunded_cents` the rest, sent back through Stripe. `status` is
+-- 'refunded' (`refund_id` is Stripe's refund id), 'kept' (the whole deposit
+-- was kept, nothing to refund), 'failed' (Stripe could not refund, Q-026) or
+-- 'processing' while the refund is being made. Times are ISO 8601 UTC.
+CREATE TABLE IF NOT EXISTS deposit_refunds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    deposit_id INTEGER NOT NULL UNIQUE REFERENCES deposits (id),
+    kept_cents INTEGER NOT NULL,
+    refunded_cents INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (
+        status IN ('processing', 'refunded', 'kept', 'failed')
+    ),
+    refund_id TEXT,
+    created_at TEXT NOT NULL
 );
 
 -- Due-date reminders already produced (REQ-015): at most one per loan and

@@ -10,6 +10,17 @@
       {% for tool in reserved %}
         <li data-tool-id="{{ tool.id }}">
           {{ tool.name }}, reserved by {{ tool.borrower_name }}
+          {% if tool.address_verified %}
+            <span class="address-verified">Address verified</span>
+          {% else %}
+            <p class="address-not-verified">The address of {{ tool.borrower_name }} is not verified yet. Check their proof of address before their first pickup.</p>
+            <form class="address-verified-form" method="post" action="{{ url_for('front_desk.mark_address_verified', borrower_id=tool.borrower_id) }}">
+              <button type="submit">Tick address verified</button>
+            </form>
+          {% endif %}
+          {% if tool.deposit_outstanding %}
+            <p class="deposit-not-paid">Deposit not paid yet: {{ tool.borrower_name }} must pay it online before pickup.</p>
+          {% endif %}
           <form class="pick-up-form" method="post" action="{{ url_for('front_desk.pick_up', tool_id=tool.id) }}">
             <button type="submit">Mark as picked up</button>
           </form>
@@ -31,6 +42,11 @@
             <label>Damage note (needed if damaged)
               <textarea name="damage_note" rows="2"></textarea>
             </label>
+            {% if tool.deposit_cents is not none %}
+              <label>Deposit to keep in EUR, 0 to {{ "%.2f"|format(tool.deposit_cents / 100) }} (needed if damaged; the rest is refunded)
+                <input type="text" name="deposit_kept" inputmode="decimal">
+              </label>
+            {% endif %}
             <button type="submit">Mark as returned</button>
           </form>
         </li>
