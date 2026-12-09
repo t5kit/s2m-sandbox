@@ -33,7 +33,7 @@ SMTP_VARIABLES = (
     "SMTP_SECURITY",
 )
 T0 = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)  # pickup; due 2026-12-15
-REMINDER_DAY = datetime(2026, 12, 12, 9, 0, tzinfo=timezone.utc)
+REMINDER_DAY = datetime(2026, 12, 13, 9, 0, tzinfo=timezone.utc)  # D-2 (Q-012)
 SMTP_LOGIN = ("library-mailer", "test-smtp-password")
 SENDER = "Maple Hollow Tool Library <library@example.org>"
 
