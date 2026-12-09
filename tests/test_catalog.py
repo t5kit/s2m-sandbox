@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 
 import pytest
 
+from app import create_app
 from app.db import get_db
 from app.tools import CATEGORIES, STATUSES
 
@@ -107,16 +108,53 @@ def test_req005_each_tool_shows_photo_description_category_and_availability(clie
 
 
 # REQ-005: Every tool has exactly one category out of Garden, Power tools,
-# Hand tools, Ladders, Other.
-def test_req005_categories_are_the_five_named_ones():
-    assert CATEGORIES == ("Garden", "Power tools", "Hand tools", "Ladders", "Other")
+# Hand tools, Ladders, Cleaning, Other.
+def test_req005_categories_are_the_six_named_ones():
+    assert CATEGORIES == (
+        "Garden", "Power tools", "Hand tools", "Ladders", "Cleaning", "Other"
+    )
 
 
-@pytest.mark.parametrize("category", ["Garden", "Power tools", "Hand tools", "Ladders", "Other"])
+@pytest.mark.parametrize(
+    "category", ["Garden", "Power tools", "Hand tools", "Ladders", "Cleaning", "Other"]
+)
 def test_req005_tool_can_have_each_allowed_category(app, client, category):
     tool_id = add_tool(app, "Thing", "thing.jpg", "A thing.", category)
     shown = parse_catalog(client.get("/catalog"))
     assert shown[tool_id]["text"]["tool-category"].strip() == f"Category: {category}"
+
+
+# REQ-005 (U-027): a database created before Cleaning was a category is
+# rebuilt at start-up so it accepts Cleaning tools, keeping every tool.
+def test_req005_existing_database_accepts_cleaning_tools(db_path):
+    config = {"TESTING": True, "DATABASE": db_path, "SECRET_KEY": "test-only-key"}
+    create_app(config)
+    conn = sqlite3.connect(db_path)
+    conn.executescript(
+        "DROP TABLE tools;"
+        "CREATE TABLE tools (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " name TEXT NOT NULL, photo TEXT NOT NULL, description TEXT NOT NULL,"
+        " category TEXT NOT NULL CHECK ("
+        "  category IN ('Garden', 'Power tools', 'Hand tools', 'Ladders', 'Other')),"
+        " status TEXT NOT NULL DEFAULT 'available' CHECK ("
+        "  status IN ('available', 'reserved', 'borrowed', 'in_repair')));"
+        "INSERT INTO tools (id, name, photo, description, category, status)"
+        " VALUES (5, 'Drill', 'd.jpg', 'Drill.', 'Power tools', 'borrowed');"
+    )
+    conn.close()
+
+    app = create_app(config)
+
+    with app.app_context():
+        conn = get_db()
+        row = conn.execute("SELECT * FROM tools WHERE id = 5").fetchone()
+        assert tuple(row) == (5, "Drill", "d.jpg", "Drill.", "Power tools", "borrowed")
+    cleaning_id = add_tool(app, "Pressure washer", "pw.jpg", "Washer.", "Cleaning")
+    with pytest.raises(sqlite3.IntegrityError):
+        add_tool(app, "Pan", "pan.jpg", "A pan.", "Kitchen")
+    shown = parse_catalog(app.test_client().get("/catalog"))
+    assert set(shown) == {5, cleaning_id}
+    assert shown[cleaning_id]["text"]["tool-category"].strip() == "Category: Cleaning"
 
 
 @pytest.mark.parametrize("category", ["Kitchen", "garden", "", None])

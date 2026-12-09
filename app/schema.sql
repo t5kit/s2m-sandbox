@@ -22,13 +22,17 @@ CREATE TABLE IF NOT EXISTS members (
 -- Tools in the catalog (REQ-005). Tools are loaded outside the website
 -- (ASM-001, Q-003). `photo` is a file name under app/static/photos/ (Q-019).
 -- The allowed categories and statuses are also listed in app/tools.py.
+-- Databases created before Cleaning was a category are rebuilt by
+-- db.allow_all_tool_categories().
 CREATE TABLE IF NOT EXISTS tools (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     photo TEXT NOT NULL,
     description TEXT NOT NULL,
     category TEXT NOT NULL CHECK (
-        category IN ('Garden', 'Power tools', 'Hand tools', 'Ladders', 'Other')
+        category IN (
+            'Garden', 'Power tools', 'Hand tools', 'Ladders', 'Cleaning', 'Other'
+        )
     ),
     status TEXT NOT NULL DEFAULT 'available' CHECK (
         status IN ('available', 'reserved', 'borrowed', 'in_repair')
