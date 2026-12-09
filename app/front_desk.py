@@ -22,7 +22,10 @@ PICKED_UP_MESSAGE = "{name} is now on loan to {member}, due back on {due}."
 ADDRESS_NOT_VERIFIED_MESSAGE = (
     "{name} was not marked as picked up: the address of {member} must be verified first."
 )
-ADDRESS_VERIFIED_MESSAGE = "The address of {member} is now verified."
+DEPOSIT_NOT_PAID_MESSAGE = (
+    "{name} was not marked as picked up: {member} has not paid its deposit yet."
+)
+ADDRESS_VERIFIED_MESSAGE ="The address of {member} is now verified."
 CANNOT_PICK_UP_MESSAGE ="{name} has no current reservation, so it cannot be marked as picked up."
 RETURNED_MESSAGE = "{name} is returned and available again."
 RETURNED_TO_WAITING_LIST_MESSAGE = (
@@ -82,6 +85,14 @@ def pick_up(tool_id):
         # REQ-004: no pickup until a volunteer ticks "address verified".
         flash(
             ADDRESS_NOT_VERIFIED_MESSAGE.format(
+                name=tool["name"], member=reservation["borrower_name"]
+            )
+        )
+        return redirect(url_for("front_desk.index"))
+    if reservation is not None and reservation["deposit_outstanding"]:
+        # REQ-014: a waiting-list power-tool reservation needs its deposit first.
+        flash(
+            DEPOSIT_NOT_PAID_MESSAGE.format(
                 name=tool["name"], member=reservation["borrower_name"]
             )
         )

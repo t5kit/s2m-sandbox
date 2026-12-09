@@ -47,6 +47,9 @@ ADDED_COLUMNS = {
         "is_coordinator": "INTEGER NOT NULL DEFAULT 0",
         "active": "INTEGER NOT NULL DEFAULT 1",
     },
+    "reservations": {
+        "deposit_due": "INTEGER NOT NULL DEFAULT 0",  # REQ-014
+    },
 }
 
 

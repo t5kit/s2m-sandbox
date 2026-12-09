@@ -54,11 +54,17 @@ CREATE TABLE IF NOT EXISTS volunteers (
 
 -- Reservations (REQ-008). `reserved_at` is when the reservation was made,
 -- as an ISO 8601 UTC timestamp; U-008 uses it to end reservations after 2 days.
+-- `deposit_due` is 1 for a power-tool reservation made from the waiting list
+-- (REQ-014, DEC-006): its deposit is paid afterwards through the link in the
+-- email, and the tool cannot be picked up until a 'paid' row in `deposits`
+-- points to the reservation. Databases created before this column existed
+-- get it from db.add_missing_columns().
 CREATE TABLE IF NOT EXISTS reservations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tool_id INTEGER NOT NULL REFERENCES tools (id),
     member_id INTEGER NOT NULL REFERENCES members (id),
-    reserved_at TEXT NOT NULL
+    reserved_at TEXT NOT NULL,
+    deposit_due INTEGER NOT NULL DEFAULT 0
 );
 
 -- Waiting lists (REQ-017). One row per member waiting for a tool; a member

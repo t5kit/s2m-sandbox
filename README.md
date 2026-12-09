@@ -22,6 +22,10 @@ Power-tool deposits are paid through Stripe Checkout. Set the
 `STRIPE_SECRET_KEY` environment variable to the Stripe secret key; without
 it, power tools cannot be reserved.
 
+Emails link back to the website. Set the `SITE_URL` environment variable to
+the website's address (for example `https://tools.example.org`); it defaults
+to `http://127.0.0.1:5000`.
+
 ## Scheduled jobs
 
 Run these regularly (for example from cron); each is safe to run repeatedly.
