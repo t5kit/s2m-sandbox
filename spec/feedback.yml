@@ -15,3 +15,18 @@ feedback:
       criteria are parsed as one; please put them on separate lines.
     status: applied
     response: "Split the hand-over criteria (3 to 5) into REQ-026, which now carries ASM-007 and Q-014, and put REQ-017's two remaining criteria on separate lines."
+
+  - id: FB-002
+    from: issue-planner
+    requirement: REQ-013
+    kind: split
+    detail: >
+      REQ-013's new fifth criterion (deposit and refund records are kept
+      without the member and reservation link when the account is deleted,
+      DEC-009) is part of account closing, planned in U-022 with REQ-003,
+      while criteria 1 to 4 (refunds on return, damage and lapse) are U-020.
+      It also says nearly the same as REQ-003's new sixth criterion. Please
+      consider keeping this behavior only in REQ-003 and dropping it from
+      REQ-013.
+    status: open
+    response: ""
