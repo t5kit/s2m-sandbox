@@ -600,4 +600,32 @@ units:
       chosen; otherwise every volunteer counts as active.
     issue: 76
 
+  - key: U-027
+    title: Tools can be in the new Cleaning category
+    status: planned
+    requirements: [REQ-005]
+    parent: null
+    follow_up_of: U-002
+    depends_on: []
+    blocked_by: []
+    summary: >
+      The catalog built in U-002 allows only the categories Garden, Power
+      tools, Hand tools, Ladders and Other. It must now also allow Cleaning,
+      so a tool can have exactly one category out of Garden, Power tools,
+      Hand tools, Ladders, Cleaning and Other.
+    acceptance_criteria:
+      - Every tool has exactly one category out of Garden, Power tools, Hand tools, Ladders, Cleaning, Other. (REQ-005)
+    notes: >
+      The category list lives in `CATEGORIES` in `app/tools.py` and in the
+      CHECK constraint on the tools table in `app/schema.sql`; both must
+      include Cleaning, and an existing database file must accept Cleaning
+      tools too (SQLite cannot alter a CHECK constraint in place, so the
+      table needs to be rebuilt or the schema init must handle it). Update
+      the category tests in `tests/test_catalog.py` and
+      `tests/test_catalog_search.py`. The category filter from U-003 is
+      built from `CATEGORIES`, so Cleaning should appear there without
+      other changes; Cleaning tools need no deposit (only Power tools do,
+      REQ-012).
+    issue: 106
+
 unplanned: []
