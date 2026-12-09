@@ -1,6 +1,10 @@
 # Copy this file to .github/workflows/spec-to-merge.yml in your project
 # repository. See docs/setup.md.
 #
+# This file only subscribes to events and calls the pipeline's single entry
+# point; spec-to-merge decides which stages run. New stages arrive through
+# that entry point, so you should not need to change this file again.
+#
 # Required repository secrets:
 #   ANTHROPIC_API_KEY
 #   S2M_BOT_APP_ID, S2M_BOT_PRIVATE_KEY            (spec-to-merge-bot App)
@@ -8,8 +12,9 @@
 # Required repository variables:
 #   S2M_BOT_APP_SLUG, S2M_REVIEWER_APP_SLUG        (the Apps' URL names)
 #
-# If you change labels.prefix in .spec-to-merge.yml, change "s2m:ready",
-# "s2m:in-review" and "s2m:question" below too. Pin `uses:` and tools-ref to a release tag for stability.
+# Required status check: "s2m / pr / s2m-check".
+# If you change labels.prefix in .spec-to-merge.yml, set label-prefix below
+# to the same value.
 name: spec-to-merge
 
 on:
@@ -20,12 +25,12 @@ on:
   workflow_dispatch:
   issues:
     types: [labeled]
+  issue_comment:
+    types: [created]
   pull_request:
     types: [opened, synchronize, reopened, closed]
   pull_request_review:
     types: [submitted]
-  issue_comment:
-    types: [created]
 
 permissions:
   contents: read
@@ -33,53 +38,8 @@ permissions:
   pull-requests: read
 
 jobs:
-  normalize:
-    if: contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-normalize.yml@main
-    secrets: inherit
-
-  plan:
-    if: contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-plan.yml@main
-    secrets: inherit
-
-  resolve:
-    if: >-
-      contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) ||
-      (github.event_name == 'issues' && github.event.label.name == 's2m:in-review')
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-resolve.yml@main
-    secrets: inherit
-
-  answer:
-    if: >-
-      contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name) ||
-      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
-       contains(github.event.issue.labels.*.name, 's2m:question') &&
-       github.event.comment.user.type != 'Bot')
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-answer.yml@main
-    secrets: inherit
-
-  implement:
-    if: github.event_name == 'issues' && github.event.label.name == 's2m:ready'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-implement.yml@main
-    secrets: inherit
-
-  pr:
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-pr.yml@main
-    with:
-      bot-app-slug: ${{ vars.S2M_BOT_APP_SLUG }}
-      reviewer-app-slug: ${{ vars.S2M_REVIEWER_APP_SLUG }}
-    secrets: inherit
-
-  fix:
-    if: github.event_name == 'pull_request_review'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-fix.yml@main
-    with:
-      reviewer-app-slug: ${{ vars.S2M_REVIEWER_APP_SLUG }}
-    secrets: inherit
-
-  close:
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    uses: t5kit/spec-to-merge/.github/workflows/s2m-close.yml@main
+  s2m:
+    uses: t5kit/spec-to-merge/.github/workflows/s2m.yml@main
+    # with:
+    #   label-prefix: "s2m:"
     secrets: inherit
