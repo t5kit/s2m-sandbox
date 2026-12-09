@@ -653,4 +653,44 @@ units:
       still counted in the server's local time zone (Q-021).
     issue: 111
 
+  - key: U-029
+    title: Reservations, including waiting-list ones, are held for 3 days instead of 2
+    status: planned
+    requirements: [REQ-008, REQ-026, REQ-014]
+    parent: null
+    follow_up_of: U-008
+    depends_on: []
+    blocked_by: []
+    summary: >
+      The reservation hold built in U-008, and reused by pickup (U-011), the
+      waiting-list hand-over (U-016) and the waiting-list deposit link
+      (U-021), lasts 2 days. It must now last 3 days everywhere: a
+      reservation ends, passes to the next member on the waiting list, or
+      loses its unpaid deposit link only once 3 days have passed since it was
+      made, and it can be picked up or paid for until then.
+    acceptance_criteria:
+      - A reservation not picked up within 3 days of being made ends, and the tool becomes available again. (REQ-008)
+      - A reservation picked up within 3 days becomes a loan. (REQ-008)
+      - If a reservation made from the waiting list is not picked up within 3 days, the tool is reserved for the next member on the list, who gets the email; if the list is empty, the tool becomes available. (REQ-026, ASM-007)
+      - If the member pays the deposit through the link within 3 days of a waiting-list power-tool reservation being made, the reservation is kept and the tool can be picked up for it within those 3 days. (REQ-014, ASM-010)
+      - If the deposit is not paid within 3 days of the reservation being made, the reservation ends and the tool is reserved for the next member on the waiting list, who gets the email; if the list is empty, the tool becomes available. (REQ-014, ASM-010)
+    notes: >
+      One follow-up for all four merged units, because they share one
+      setting: change `RESERVATION_HOLD` in `app/reservations.py` from 2 to
+      3 days. `app/loans.py`, `app/handover.py` and `hold_is_open` in
+      `app/deposits.py` already read it. Also replace the hard-coded "2 days"
+      and "2-day" wording in `app/deposits.py` (the hold messages and module
+      docstring), the `expire-reservations` command help and comments in
+      `app/reservations.py`, the comment in `app/schema.sql` and the README,
+      preferably deriving the number from `RESERVATION_HOLD`. Update the
+      tests that assume 2 days in `tests/test_reservations_expire.py`,
+      `tests/test_pickup_return.py`, `tests/test_waiting_list_handover.py`,
+      `tests/test_waiting_list_deposit.py`, `tests/test_deposit_refunds.py`
+      and `tests/test_reservation_limit.py` so they check the 3-day
+      boundary. ASM-010 (Q-031, open assumption): the deposit deadline for a
+      waiting-list power-tool reservation is the same 3-day hold, not a
+      separate 2-day window. Existing reservations keep their `reserved_at`;
+      no data migration is needed.
+    issue: 119
+
 unplanned: []
