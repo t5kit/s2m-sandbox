@@ -19,7 +19,7 @@ mess. We want a simple website so people can see what we have and reserve it.
 ## Catalog
 
 - The catalog shows every tool with a photo, a short description, its category
-  (Garden, Power tools, Hand tools, Ladders, Other) and whether it is available
+  (Garden, Power tools, Hand tools, Ladders, Cleaning, Other) and whether it is available
   right now.
 - Anyone can browse the catalog, even without logging in.
 - Members can search by name and filter by category.
