@@ -386,6 +386,11 @@ units:
       untracked config file. Tests can use a local fake SMTP server.
       Waiting-list emails for power tools carry the Stripe payment link from
       U-021 if it is in place; this unit only delivers what was produced.
+      Q-024 (open assumption, filed by implementer): a repeatable `flask
+      send-emails` command, scheduled by the operator like the Q-018 jobs,
+      sends every email not sent yet; the connection uses STARTTLS unless the
+      `SMTP_SECURITY` setting says `ssl` or `none`; an email the server
+      refuses stays unsent and is tried again on the next run.
     issue: 38
 
   - key: U-019
