@@ -13,7 +13,7 @@ is deleted, their open reservations and waiting-list places are cancelled
 with it; a cancelled reservation's tool goes to its waiting list or becomes
 available (REQ-026).
 
-Q-023 (assumption): deleting an account also deletes the rows linked to it
+Q-024 (assumption): deleting an account also deletes the rows linked to it
 (past loans and reservations, and the produced emails, which hold the email
 address and name); damage notes are kept without their loan. All of this is
 in `delete_member`.
@@ -65,7 +65,7 @@ def closing_requested(member_id):
 
 def delete_member(member_id, now=None):
     """Delete the member's account and every row that holds their personal
-    data, and commit (REQ-003, Q-023).
+    data, and commit (REQ-003, Q-024).
 
     Open reservations and waiting-list places are cancelled (ASM-009): each
     tool the member had reserved goes to the next member on its waiting list,
