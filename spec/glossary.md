@@ -4,7 +4,7 @@
 |---|---|---|
 | Member | A person who lives in Maple Hollow and has signed up to borrow tools. | inbox/tool-library-overview.md, Members |
 | Volunteer | A person working at the front desk who marks tools as picked up and returned; has their own login. | inbox/tool-library-overview.md, Front desk; inbox/meeting-notes-2026-11.md, Volunteer accounts |
-| Coordinator | The committee role that creates volunteer accounts. | inbox/meeting-notes-2026-11.md, Volunteer accounts |
+| Coordinator | A volunteer whose account has the coordinator flag; creates and deactivates volunteer accounts and can hand the role to another volunteer. The first one is created from the command line. | inbox/meeting-notes-2026-11.md, Volunteer accounts; Q-016 |
 | Treasurer | The committee role that will choose the payment service. | inbox/tool-library-overview.md, Borrowing |
 | Front desk | The library's counter where tools are picked up and returned, and where proof of address is checked. | inbox/tool-library-overview.md, Members; Front desk |
 | Catalog | The public list of all tools with photo, description, category and availability. | inbox/tool-library-overview.md, Catalog |
