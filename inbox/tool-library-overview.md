@@ -29,7 +29,7 @@ mess. We want a simple website so people can see what we have and reserve it.
 ## Borrowing
 
 - A member can reserve a tool that is available. The reservation is held for
-  2 days; if they don't pick it up, it goes back to available.
+  3 days; if they don't pick it up, it goes back to available.
 - A member can have at most 3 tools at the same time (reserved + borrowed).
 - Loans are short, about a week.
 - Power tools need a deposit. Members pay the deposit online when they
