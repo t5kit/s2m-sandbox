@@ -31,9 +31,11 @@ def create_app(test_config=None):
     with app.app_context():
         db.init_db()
 
-    from . import loans, reminders, reservations, tools, waiting_list
+    from . import loans, reminders, reservations, tools, volunteers, waiting_list
 
     app.register_blueprint(tools.bp)
+    app.register_blueprint(volunteers.bp)
+    app.cli.add_command(volunteers.create_coordinator_command)
     app.register_blueprint(reservations.bp)
     app.register_blueprint(waiting_list.bp)
     app.register_blueprint(loans.bp)
