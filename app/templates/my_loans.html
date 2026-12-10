@@ -22,5 +22,18 @@
   {% else %}
     <p>You have no tools on loan.</p>
   {% endif %}
+  <h2>Past loans</h2>
+  {% if past_loans %}
+    <ul class="past-loan-list">
+      {% for loan in past_loans %}
+        <li data-tool-id="{{ loan.tool_id }}">
+          {{ loan.tool_name }}, picked up on <time datetime="{{ loan.picked_up_on }}">{{ loan.picked_up_on }}</time>,
+          returned on <time datetime="{{ loan.returned_on }}">{{ loan.returned_on }}</time>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>You have no past loans.</p>
+  {% endif %}
   <p><a href="{{ url_for('account_closing.close_account') }}">Close my account</a></p>
 {% endblock %}

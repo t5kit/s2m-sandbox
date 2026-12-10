@@ -285,9 +285,43 @@ def member_loans(member_id):
     ).fetchall()
 
 
+def _local_date(utc_iso):
+    """The calendar day, in the server's local time, of a stored UTC time."""
+    return datetime.fromisoformat(utc_iso).astimezone().date().isoformat()
+
+
+def past_loans(member_id):
+    """Return the member's past loans: loans whose tool was returned
+    (REQ-027, ASM-011, Q-032), with the tool name, the pickup date and the
+    return date, most recently returned first.
+
+    Loans still out are left out; listing them too would mean dropping the
+    `returned_at IS NOT NULL` condition. Lapsed reservations never create a
+    loan, so they never appear.
+    """
+    rows = get_db().execute(
+        "SELECT l.id, l.tool_id, t.name AS tool_name, l.picked_up_at, l.returned_at"
+        " FROM loans l JOIN tools t ON t.id = l.tool_id"
+        " WHERE l.member_id = ? AND l.returned_at IS NOT NULL"
+        " ORDER BY l.returned_at DESC, l.id DESC",
+        (member_id,),
+    ).fetchall()
+    return [
+        {
+            "id": row["id"],
+            "tool_id": row["tool_id"],
+            "tool_name": row["tool_name"],
+            "picked_up_on": _local_date(row["picked_up_at"]),
+            "returned_on": _local_date(row["returned_at"]),
+        }
+        for row in rows
+    ]
+
+
 @bp.get("/my-loans")
 def my_loans():
-    """The logged-in member's loans with their due dates (REQ-010).
+    """The logged-in member's loans with their due dates (REQ-010), and
+    their past loans (REQ-027).
 
     Visitors not logged in as a member get the login form instead, with
     status 200 like every page without arguments (see the U-001 test that
@@ -297,7 +331,11 @@ def my_loans():
         return render_template(
             "login.html", error=None, email="", next_url=request.path
         )
-    return render_template("my_loans.html", loans=member_loans(g.member["id"]))
+    return render_template(
+        "my_loans.html",
+        loans=member_loans(g.member["id"]),
+        past_loans=past_loans(g.member["id"]),
+    )
 
 
 @bp.post("/my-loans/<int:loan_id>/extend")
