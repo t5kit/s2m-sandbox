@@ -693,4 +693,31 @@ units:
       no data migration is needed.
     issue: 119
 
+  - key: U-030
+    title: Members can see a list of their past loans with the tool, pickup date and return date
+    status: planned
+    requirements: [REQ-027]
+    parent: null
+    follow_up_of: null
+    depends_on: [U-011]
+    blocked_by: []
+    summary: >
+      Adds a members-only list of the member's own returned loans, each
+      showing the tool, the pickup date and the return date.
+    acceptance_criteria:
+      - A logged-in member who has returned tools sees one entry per returned loan, each showing the tool, the pickup date and the return date. (REQ-027, ASM-011)
+      - A loan that is still out does not appear in the list. (REQ-027, ASM-011)
+      - A reservation that lapsed without pickup does not appear in the list. (REQ-027)
+      - The list shows only the logged-in member's own loans, never another member's. (REQ-027)
+      - A visitor who is not logged in cannot see any loan list. (REQ-027)
+    notes: >
+      Read from the existing `loans` table: past loans are rows with
+      `returned_at` set (ASM-011, Q-032 open assumption; listing loans still
+      out later is a small change to the same query and page). Lapsed
+      reservations never create a `loans` row. Follow the login check used by
+      `my_loans` in `app/loans.py`, which redirects visitors to the login
+      page. Placing the list on the existing "my loans" page or on its own
+      page is up to the implementer.
+    issue: 126
+
 unplanned: []
