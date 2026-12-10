@@ -37,7 +37,7 @@ mess. We want a simple website so people can see what we have and reserve it.
   will pick a payment service later.
 - Members recieve a reminder email a few days before the tool is due.
 - Members can see a list of their past loans: the tool, the pickup date and
-  the return date.
+  the return date. Newest first, and only loans from the last 12 months.
 
 ## Front desk
 
