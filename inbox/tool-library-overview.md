@@ -36,6 +36,8 @@ mess. We want a simple website so people can see what we have and reserve it.
   reserve, and get it back when the tool is returned undamaged. The treasurer
   will pick a payment service later.
 - Members recieve a reminder email a few days before the tool is due.
+- Members can see a list of their past loans: the tool, the pickup date and
+  the return date.
 
 ## Front desk
 
