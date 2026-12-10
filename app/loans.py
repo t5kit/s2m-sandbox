@@ -10,9 +10,12 @@ note and the status "in repair" instead (REQ-019).
 
 Members see their current loans and due dates on the "My loans" page
 (REQ-010), and can extend a loan once by EXTENSION_LENGTH while nobody else
-is on the tool's waiting list (REQ-011, ASM-005).
+is on the tool's waiting list (REQ-011, ASM-005). Below them, the page lists
+the member's loans returned in the last PAST_LOANS_MONTHS months, newest
+first (REQ-027).
 """
 
+from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
@@ -31,6 +34,10 @@ LOAN_LENGTH = timedelta(days=14)
 
 # How much later the due date moves when a loan is extended (REQ-011).
 EXTENSION_LENGTH = timedelta(days=14)
+
+# How far back the past loans list goes, counted back from today and compared
+# with the return date (REQ-027, ASM-012, Q-033). Older loans are only hidden.
+PAST_LOANS_MONTHS = 12
 
 # Results of extend_loan().
 EXTENDED = "extended"
@@ -285,9 +292,62 @@ def member_loans(member_id):
     ).fetchall()
 
 
+def _local_date(utc_iso):
+    """The calendar day, in the server's local time, of a stored UTC time."""
+    return datetime.fromisoformat(utc_iso).astimezone().date().isoformat()
+
+
+def local_today():
+    """Today's date in the server's local time. Tests replace it to pin the
+    12-month window of the past loans list (REQ-027)."""
+    return date.today()
+
+
+def _months_before(day, months):
+    """The same day of the month `months` months before `day`, or the last day
+    of that month when it is shorter (29 February -> 28 February)."""
+    year, month_index = divmod(day.year * 12 + day.month - 1 - months, 12)
+    month = month_index + 1
+    return date(year, month, min(day.day, monthrange(year, month)[1]))
+
+
+def past_loans(member_id, today=None):
+    """Return the member's past loans: loans whose tool was returned
+    (REQ-027, ASM-011, Q-032) within the PAST_LOANS_MONTHS months before
+    `today` (default: local_today()), that oldest day included (ASM-012,
+    Q-033), with the tool name, the pickup date and the return date, most
+    recently returned first.
+
+    Loans still out are left out; listing them too would mean dropping the
+    `returned_at IS NOT NULL` condition. Lapsed reservations never create a
+    loan, so they never appear. Older loans are only hidden, never deleted.
+    """
+    oldest = _months_before(today or local_today(), PAST_LOANS_MONTHS).isoformat()
+    rows = get_db().execute(
+        "SELECT l.id, l.tool_id, t.name AS tool_name, l.picked_up_at, l.returned_at"
+        " FROM loans l JOIN tools t ON t.id = l.tool_id"
+        " WHERE l.member_id = ? AND l.returned_at IS NOT NULL"
+        " ORDER BY l.returned_at DESC, l.id DESC",
+        (member_id,),
+    ).fetchall()
+    loans = [
+        {
+            "id": row["id"],
+            "tool_id": row["tool_id"],
+            "tool_name": row["tool_name"],
+            "picked_up_on": _local_date(row["picked_up_at"]),
+            "returned_on": _local_date(row["returned_at"]),
+        }
+        for row in rows
+    ]
+    # Compared on the local calendar day of the return, like the page shows it.
+    return [loan for loan in loans if loan["returned_on"] >= oldest]
+
+
 @bp.get("/my-loans")
 def my_loans():
-    """The logged-in member's loans with their due dates (REQ-010).
+    """The logged-in member's loans with their due dates (REQ-010), and
+    their loans returned in the last 12 months, newest first (REQ-027).
 
     Visitors not logged in as a member get the login form instead, with
     status 200 like every page without arguments (see the U-001 test that
@@ -297,7 +357,11 @@ def my_loans():
         return render_template(
             "login.html", error=None, email="", next_url=request.path
         )
-    return render_template("my_loans.html", loans=member_loans(g.member["id"]))
+    return render_template(
+        "my_loans.html",
+        loans=member_loans(g.member["id"]),
+        past_loans=past_loans(g.member["id"]),
+    )
 
 
 @bp.post("/my-loans/<int:loan_id>/extend")
